@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tutor Dashboard</title>
+    <title>Tutor Finance & Class Tracker</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
@@ -12,90 +12,124 @@
         .torn-paper { background-color: #fff; position: relative; box-shadow: 4px 4px 0px rgba(0,0,0,0.1); border: 2px dashed #98c9a3; border-radius: 5px; }
         .btn-90s { background-color: #FDFD96; border: 2px solid #000; box-shadow: 3px 3px 0px #000; font-weight: 600; cursor: pointer; transition: all 0.1s; }
         .btn-90s:active { box-shadow: 0px 0px 0px #000; transform: translate(3px, 3px); }
-        .hidden-page { display: none; }
         .excel-header { background-color: #D97A73; color: white; border: 1px solid #000; }
         .excel-row { border: 1px solid #000; }
         .excel-cell { border: 1px solid #000; padding: 8px; }
-        .day-checkbox input:checked + div { background-color: #3b82f6; border-color: #2563eb; color: white; }
+        .day-checkbox input:checked + div { background-color: #3b82f6; border-color: #2563eb; color: white; font-weight: 700; }
+        .mini-tab-btn { border: 2px solid #d1d5db; border-bottom: none; border-radius: 6px 6px 0 0; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; background: #f3f4f6; color: #4b5563; }
+        .mini-tab-btn.active { background: #fff; border-color: #000; color: #000; position: relative; top: 2px; z-index: 10; }
     </style>
 </head>
-<body class="p-4 md:p-10 flex justify-center min-h-screen text-gray-800">
+<body class="p-4 md:p-8 flex justify-center min-h-screen text-gray-800">
 
-    <div id="admin-login-overlay" class="fixed inset-0 bg-black bg-opacity-80 z-[100] flex flex-col items-center justify-center">
+    <!-- MÀN HÌNH ĐĂNG NHẬP ADMIN -->
+    <div id="admin-login-overlay" class="fixed inset-0 bg-black bg-opacity-80 z-[100] flex flex-col items-center justify-center p-4">
         <div class="bg-white p-8 rounded-lg shadow-2xl text-center max-w-sm w-full border-4 border-green-500">
             <h2 class="text-2xl font-bold text-green-700 mb-2">👩‍🏫 Tutor Login</h2>
-            <p class="text-sm text-gray-500 mb-6">Trang web này chỉ dành cho Giáo Viên.</p>
+            <p class="text-sm text-gray-500 mb-6">Đăng nhập quản lý lớp & tính lương.</p>
             <input type="password" id="admin-pass-input" placeholder="Nhập mật khẩu Admin..." class="w-full p-3 border-2 border-gray-300 rounded mb-4 text-center text-lg outline-none focus:border-green-500">
             <button onclick="checkAdminLogin()" class="btn-90s bg-green-400 w-full py-2 text-lg">Mở Khóa 🔓</button>
             <p id="admin-error-msg" class="text-red-500 font-bold mt-3 hidden">❌ Sai mật khẩu!</p>
-            <div class="mt-6 text-sm text-gray-400 underline cursor-pointer hover:text-blue-500" onclick="window.location.href='index.html'">Quay lại trang Học Sinh</div>
         </div>
     </div>
 
+    <!-- GIAO DIỆN CHÍNH -->
     <div id="main-admin-content" class="w-full max-w-7xl relative opacity-0 pointer-events-none transition-opacity duration-500">
-        <div class="mb-6 torn-paper p-6 bg-white flex flex-col md:flex-row justify-between items-center gap-4">
-            <h2 class="text-3xl font-bold text-green-700">Tutor Dashboard 👩‍🏫</h2>
+        
+        <!-- HEADER & TỔNG DOANH THU DỰ KIẾN -->
+        <div class="mb-5 torn-paper p-5 bg-white flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h2 class="text-2xl md:text-3xl font-bold text-green-700">Tutor Tracker & Lương 👩‍🏫</h2>
+                <p class="text-xs text-gray-500 mt-1">Theo dõi buổi dạy, tự động kết toán học phí & thống kê thu nhập</p>
+            </div>
             
-            <div class="bg-yellow-100 border border-yellow-400 p-3 rounded-lg shadow-sm flex items-center gap-4">
+            <div class="bg-yellow-100 border-2 border-yellow-400 p-3 rounded-lg shadow-sm flex items-center gap-4">
                 <div>
-                    <p class="text-xs font-bold text-gray-600 uppercase" id="global-revenue-label">💰 Dự kiến Thu</p>
+                    <p class="text-xs font-bold text-gray-600 uppercase" id="global-revenue-label">💰 Dự kiến Thu Tháng Tới</p>
                     <p class="text-2xl font-bold text-green-700"><span id="global-revenue-amount">0</span> đ</p>
                 </div>
                 <button onclick="refreshAll()" class="btn-90s bg-green-200 px-4 py-2 text-sm whitespace-nowrap">🔄 Cập nhật</button>
             </div>
         </div>
 
+        <!-- 2 TAB CHÍNH -->
         <div class="flex flex-wrap gap-2 mb-4">
-            <button onclick="switchTab('tab-manage')" class="btn-90s bg-[#FFD1DC] px-4 py-2 rounded-t-lg">👥 Quản lý Lớp</button>
-            <button onclick="switchTab('tab-assign')" class="btn-90s bg-[#AEC6CF] px-4 py-2 rounded-t-lg">✍️ Giao Bài Tập</button>
-            <button onclick="switchTab('tab-todo')" class="btn-90s bg-[#FFD1BA] px-4 py-2 rounded-t-lg">✅ To-Do List</button>
-            <button onclick="switchTab('tab-handout')" class="btn-90s bg-[#CBAACB] px-4 py-2 rounded-t-lg">📚 Tài Liệu</button>
-            <button onclick="switchTab('tab-grade')" class="btn-90s bg-[#E2F0CB] px-4 py-2 rounded-t-lg">📝 Chấm Bài</button>
-            <button onclick="switchTab('tab-errors')" class="btn-90s bg-[#FDFD96] px-4 py-2 rounded-t-lg">🚨 Bảng Lỗi</button>
+            <button onclick="switchTab('tab-manage')" id="nav-tab-manage" class="btn-90s bg-[#FFD1DC] px-5 py-2.5 rounded-t-lg text-base">👥 Quản lý Lớp</button>
+            <button onclick="switchTab('tab-stats')" id="nav-tab-stats" class="btn-90s bg-[#B5EAD7] px-5 py-2.5 rounded-t-lg text-base">📊 Thống kê Lương</button>
         </div>
 
-        <div class="torn-paper p-6 min-h-[600px] bg-white">
+        <div class="torn-paper p-5 md:p-6 min-h-[600px] bg-white">
             
+            <!-- ========================================== -->
+            <!-- TAB 1: QUẢN LÝ LỚP & KẾT TOÁN              -->
+            <!-- ========================================== -->
             <div id="tab-manage" class="tab-content block">
-                <div class="flex gap-4">
-                    <div class="w-1/3 border-r-2 pr-4 border-dashed">
-                        <div class="bg-pink-50 p-3 border rounded mb-4 space-y-2 text-sm"><input type="text" id="stu-user" placeholder="Username" class="w-full p-2 border rounded"><input type="text" id="stu-pass" placeholder="Password" class="w-full p-2 border rounded"><input type="text" id="stu-name" placeholder="Họ và Tên" class="w-full p-2 border rounded"><button onclick="addStudent()" class="btn-90s bg-green-300 w-full p-2">+ Thêm Học Sinh</button></div>
-                        <div id="student-list" class="space-y-2 max-h-[500px] overflow-y-auto text-sm"></div>
+                <div class="flex flex-col lg:flex-row gap-6">
+                    
+                    <!-- CỘT TRÁI: DANH SÁCH LỚP -->
+                    <div class="w-full lg:w-1/4 lg:border-r-2 lg:pr-4 border-dashed">
+                        <div class="bg-pink-50 p-3 border border-pink-200 rounded mb-4 space-y-2 text-sm">
+                            <p class="font-bold text-pink-700 text-xs uppercase">+ Thêm lớp / học sinh mới</p>
+                            <input type="text" id="stu-name" placeholder="Tên lớp / Học sinh (VD: Thảo Nguyên - L6)" class="w-full p-2 border rounded bg-white">
+                            <input type="number" id="stu-rate" placeholder="Rate / buổi (VD: 190000)" class="w-full p-2 border rounded bg-white">
+                            <input type="text" id="stu-user" placeholder="Mã/Username (để trống tự tạo)" class="w-full p-2 border rounded bg-white text-xs">
+                            <button onclick="addStudent()" class="btn-90s bg-green-300 w-full py-2 text-sm">+ Thêm Lớp</button>
+                        </div>
+                        <div class="text-xs font-bold text-gray-500 uppercase mb-2">Danh sách lớp (<span id="student-count">0</span>)</div>
+                        <div id="student-list" class="space-y-2 max-h-[550px] overflow-y-auto text-sm pr-1"></div>
                     </div>
-                    <div class="w-2/3 pl-4">
+
+                    <!-- CỘT PHẢI: CHI TIẾT LỚP -->
+                    <div class="w-full lg:w-3/4">
+                        <div id="no-student-selected" class="text-center py-24 text-gray-400">
+                            <p class="text-5xl mb-3">👈</p>
+                            <p class="font-semibold">Chọn một học sinh bên trái để ghi buổi dạy và tính học phí.</p>
+                        </div>
+
                         <div id="student-detail" class="hidden">
-                            <div class="bg-gray-100 border p-4 rounded mb-2 flex justify-between gap-2 items-center"><div><input type="text" id="detail-name" class="text-lg font-bold text-purple-700 bg-white border px-2 py-1 rounded w-40"><p class="text-sm mt-1">User: <span id="detail-user"></span></p></div><div class="flex items-center gap-2"><div class="relative flex items-center"><input type="password" id="detail-pass" class="w-28 border px-2 py-1 rounded pr-7"><button onclick="togglePass('detail-pass')" class="absolute right-1 text-sm">👁️</button></div><button onclick="updateStudent()" class="bg-yellow-300 px-3 py-1 font-bold rounded border border-black">Lưu</button></div></div>
-                            <div class="bg-blue-50 border border-blue-200 p-3 rounded mb-4 flex items-center gap-3"><label class="font-bold text-blue-700 whitespace-nowrap">🎥 Link Lớp (Meet/Zoom):</label><input type="text" id="detail-meet" placeholder="Dán link vào đây..." class="w-full p-2 border rounded outline-none text-sm"><button onclick="updateStudentMeet()" class="bg-blue-300 px-4 py-2 font-bold rounded border border-black text-sm whitespace-nowrap">Ghim Link</button></div>
-                            
-                            <div class="bg-orange-50 border-2 border-orange-300 rounded p-4 mb-4 shadow-sm">
-                                <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-orange-200 pb-2 mb-3 gap-2">
-                                    <h3 class="font-bold text-orange-800 text-lg">💰 KẾ TOÁN TỰ ĐỘNG</h3>
+                            <!-- THÔNG TIN CƠ BẢN (GỌN) -->
+                            <div class="bg-gray-50 border rounded p-3 mb-4 flex flex-wrap justify-between items-center gap-3">
+                                <div class="flex items-center gap-2 flex-grow">
+                                    <span class="text-xl">👤</span>
+                                    <input type="text" id="detail-name" class="text-lg font-bold text-purple-700 bg-white border px-2 py-1 rounded flex-grow max-w-xs">
+                                    <span class="text-xs text-gray-400 hidden sm:inline">(@<span id="detail-user"></span>)</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <input type="text" id="detail-meet" placeholder="Link Meet/Zoom (nếu có)" class="p-1.5 border rounded text-xs w-44 bg-white">
+                                    <button onclick="updateStudent()" class="btn-90s bg-yellow-300 px-3 py-1 text-xs">Lưu TT</button>
+                                </div>
+                            </div>
+
+                            <!-- KHUNG KẾ TOÁN TỰ ĐỘNG -->
+                            <div class="bg-orange-50 border-2 border-orange-300 rounded-lg p-4 mb-5 shadow-sm">
+                                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-orange-200 pb-2 mb-3 gap-2">
+                                    <h3 class="font-bold text-orange-800 text-base">💰 KẾ TOÁN HỌC PHÍ TỰ ĐỘNG</h3>
                                     <div class="flex items-center gap-2 bg-white px-3 py-1 border border-orange-300 rounded shadow-sm">
-                                        <label class="text-sm font-bold text-gray-700">Kỳ thu tiền:</label>
-                                        <input type="month" id="billing-month" class="p-1 border-none font-bold text-blue-700 outline-none cursor-pointer bg-transparent" onchange="updateMonthLabels(); recalcTuition(); calculateGlobalRevenue();">
+                                        <label class="text-xs font-bold text-gray-700">Kỳ thu tiền:</label>
+                                        <input type="month" id="billing-month" class="p-0.5 border-none font-bold text-blue-700 outline-none cursor-pointer bg-transparent text-sm" onchange="onBillingMonthChange()">
                                     </div>
                                 </div>
                                 
-                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                                    <div class="md:col-span-1 border-r border-orange-200 pr-4">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
+                                    <div class="md:col-span-1 md:border-r border-orange-200 md:pr-4">
                                         <label class="block text-xs font-bold text-gray-600 mb-1">Rate / 1 Buổi (VNĐ):</label>
-                                        <input type="number" id="tuition-rate" placeholder="VD: 190000" class="w-full p-2 border rounded font-bold text-blue-700 text-lg" oninput="recalcTuition()">
+                                        <input type="number" id="tuition-rate" placeholder="VD: 190000" class="w-full p-2 border rounded font-bold text-blue-700 text-lg bg-white" oninput="recalcTuition(true)">
                                     </div>
                                     <div class="md:col-span-2">
-                                        <label class="block text-xs font-bold text-gray-600 mb-1">📌 Ghim Lịch Cố Định (Chọn ngày học trong tuần):</label>
+                                        <label class="block text-xs font-bold text-gray-600 mb-1">📌 Ghim Lịch Cố Định (Tự đếm số buổi của kỳ thu tiền):</label>
                                         <div class="flex flex-wrap gap-2" id="schedule-days-container">
-                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="1" onchange="recalcTuition()"><div class="px-2 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T2</div></label>
-                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="2" onchange="recalcTuition()"><div class="px-2 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T3</div></label>
-                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="3" onchange="recalcTuition()"><div class="px-2 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T4</div></label>
-                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="4" onchange="recalcTuition()"><div class="px-2 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T5</div></label>
-                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="5" onchange="recalcTuition()"><div class="px-2 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T6</div></label>
-                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="6" onchange="recalcTuition()"><div class="px-2 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T7</div></label>
-                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="0" onchange="recalcTuition()"><div class="px-2 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">CN</div></label>
+                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="1" onchange="recalcTuition(true)"><div class="px-2.5 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T2</div></label>
+                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="2" onchange="recalcTuition(true)"><div class="px-2.5 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T3</div></label>
+                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="3" onchange="recalcTuition(true)"><div class="px-2.5 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T4</div></label>
+                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="4" onchange="recalcTuition(true)"><div class="px-2.5 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T5</div></label>
+                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="5" onchange="recalcTuition(true)"><div class="px-2.5 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T6</div></label>
+                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="6" onchange="recalcTuition(true)"><div class="px-2.5 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">T7</div></label>
+                                            <label class="day-checkbox cursor-pointer"><input type="checkbox" class="hidden" value="0" onchange="recalcTuition(true)"><div class="px-2.5 py-1 border rounded text-sm bg-white hover:bg-gray-100 transition">CN</div></label>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div class="bg-white border rounded p-3 text-sm grid grid-cols-3 gap-2 text-center mb-3">
+                                <div class="bg-white border rounded p-2.5 text-sm grid grid-cols-3 gap-2 text-center mb-3">
                                     <div class="bg-red-50 border border-red-200 p-2 rounded">
                                         <span class="block text-xs font-bold text-red-600" id="label-debt">Tháng cũ Lố (Nợ)</span>
                                         <span class="text-xl font-bold" id="stat-debt">0</span> <span class="text-xs">buổi</span>
@@ -104,383 +138,1051 @@
                                         <span class="block text-xs font-bold text-green-600" id="label-surplus">Tháng cũ Dư</span>
                                         <span class="text-xl font-bold" id="stat-surplus">0</span> <span class="text-xs">buổi</span>
                                     </div>
-                                    <div class="bg-blue-50 border border-blue-200 p-2 rounded relative group cursor-help">
-                                        <span class="block text-xs font-bold text-blue-600 border-b border-blue-200 pb-1 mb-1" id="label-next-month">Lịch cố định tháng mới</span>
+                                    <div class="bg-blue-50 border border-blue-200 p-2 rounded">
+                                        <span class="block text-xs font-bold text-blue-600" id="label-next-month">Lịch cố định tháng mới</span>
                                         <span class="text-xl font-bold text-blue-800" id="auto-next-month">0</span> <span class="text-xs">buổi</span>
-                                        <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 hidden group-hover:block w-48 bg-gray-800 text-white text-xs p-2 rounded z-10 shadow-lg text-left">
-                                            Hệ thống đếm lịch theo kỳ thu tiền đã chọn.
-                                        </div>
                                     </div>
                                 </div>
 
-                                <div class="flex justify-between items-center bg-yellow-100 p-3 rounded border border-yellow-400">
+                                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-yellow-100 p-3 rounded border border-yellow-400 gap-3">
                                     <div>
                                         <p class="text-xs font-bold text-gray-600 uppercase" id="label-calc-total">THÁNG MỚI THU = (Lịch cố định + Lố - Dư) x Rate</p>
                                         <p class="text-2xl font-bold text-red-600"><span id="calc-total-sessions">0</span> buổi = <span id="calc-total-money">0</span> đ</p>
                                     </div>
-                                    <button onclick="processMonthlyTuition()" class="btn-90s bg-green-400 px-4 py-2 font-bold whitespace-nowrap">Chốt & Tạo Lịch Mới</button>
+                                    <button onclick="processMonthlyTuition()" class="btn-90s bg-green-400 px-4 py-2 font-bold whitespace-nowrap text-sm">✅ Chốt Sổ & Sang Tháng Mới</button>
                                 </div>
                             </div>
                             
-                            <div class="flex justify-between items-center mb-2 bg-gray-50 p-2 border rounded border-gray-300">
-                                <div class="flex items-center gap-2">
-                                    <input type="number" id="prepaid-sessions" placeholder="Số buổi..." class="p-1 border border-gray-400 rounded w-20 text-sm font-bold text-center outline-none focus:border-green-500">
-                                    <button onclick="addPrepaidLessons()" class="btn-90s bg-green-200 px-3 py-1 text-xs font-bold whitespace-nowrap">Tạo thủ công (Đã đóng)</button>
+                            <!-- MINI-TABS CHIA CÁC THÁNG ĐÃ KẾT TOÁN -->
+                            <div class="flex justify-between items-end flex-wrap gap-2 border-b-2 border-black mb-0 pb-0">
+                                <div id="lesson-mini-tabs" class="flex flex-wrap gap-1">
+                                    <!-- Render tự động bằng JS -->
                                 </div>
-                                <button onclick="addLesson()" class="btn-90s bg-red-200 px-3 py-1 text-xs font-bold whitespace-nowrap">+ 1 Buổi lẻ (Chưa đóng)</button>
+                                <div class="pb-1.5">
+                                    <button onclick="toggleScreenshotMode()" id="btn-screenshot-mode" class="px-3 py-1 rounded border-2 border-purple-500 bg-purple-100 text-purple-800 font-bold text-xs hover:bg-purple-200 transition">📸 Chụp gửi PH</button>
+                                </div>
                             </div>
-                            <p class="text-xs text-gray-500 font-bold mb-2">💡 Mẹo: Bấm nút 🔼 🔽 để đảo vị trí các buổi nếu bạn nhỡ gõ nhầm thứ tự.</p>
 
-                            <!-- BẢNG LỊCH HỌC CÓ CỘT ĐẢO VỊ TRÍ -->
-                            <div class="overflow-x-auto">
-                                <table class="min-w-full text-center border-collapse text-sm">
-                                    <thead class="excel-header">
-                                        <tr>
-                                            <th class="excel-cell w-8">STT</th>
-                                            <th class="excel-cell w-1/6">NGÀY HỌC</th>
-                                            <th class="excel-cell w-2/6">NỘI DUNG</th>
-                                            <th class="excel-cell w-24 bg-orange-500 text-white leading-tight">NGHỈ GẤP<br>(30%)</th>
-                                            <th class="excel-cell w-1/6">HỌC PHÍ</th>
-                                            <th class="excel-cell w-20">ĐẢO</th>
-                                            <th class="excel-cell w-8">XÓA</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="lesson-table-body"></tbody>
-                                </table>
+                            <!-- KHUNG BẢNG LỊCH HỌC -->
+                            <div class="border-2 border-t-0 border-black rounded-b p-3 bg-white" id="lesson-capture-box">
+                                
+                                <!-- THANH CÔNG CỤ (Tự ẩn khi bật Chế độ chụp gửi PH) -->
+                                <div id="lesson-toolbar" class="flex flex-wrap justify-between items-center gap-2 mb-3 bg-gray-50 p-2 border rounded">
+                                    <div id="active-tab-actions" class="flex flex-wrap items-center gap-2">
+                                        <input type="number" id="prepaid-sessions" placeholder="Số buổi..." class="p-1 border border-gray-400 rounded w-20 text-sm font-bold text-center outline-none focus:border-green-500 bg-white">
+                                        <button onclick="addPrepaidLessons()" class="btn-90s bg-green-200 px-3 py-1 text-xs font-bold whitespace-nowrap">+ Tạo sẵn (Đã đóng)</button>
+                                        <button onclick="addLesson()" class="btn-90s bg-red-200 px-3 py-1 text-xs font-bold whitespace-nowrap">+ 1 Buổi lẻ (Chưa đóng)</button>
+                                    </div>
+                                    <div id="archive-tab-notice" class="hidden flex items-center gap-2 text-xs text-gray-600 font-semibold">
+                                        <span>📁 Đây là lịch sử các buổi đã kết toán. Bạn vẫn có thể sửa chữ hoặc bấm ↩ để đưa về "Đang dạy".</span>
+                                    </div>
+                                </div>
+
+                                <!-- HEADER CHẾ ĐỘ CHỤP ẢNH GỬI PHỤ HUYNH -->
+                                <div id="screenshot-header" class="hidden mb-3 p-3 bg-pink-50 border-2 border-pink-300 rounded text-center">
+                                    <h4 id="screenshot-title" class="text-lg font-bold text-gray-900">BÁO CÁO LỊCH HỌC</h4>
+                                    <p id="screenshot-subtitle" class="text-xs text-gray-600 mt-0.5"></p>
+                                </div>
+
+                                <!-- BẢNG BUỔI HỌC -->
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full text-center border-collapse text-sm">
+                                        <thead class="excel-header" id="lesson-table-head">
+                                            <!-- Render động theo chế độ bình thường / chụp ảnh -->
+                                        </thead>
+                                        <tbody id="lesson-table-body"></tbody>
+                                    </table>
+                                </div>
+
+                                <!-- FOOTER CHẾ ĐỘ CHỤP ẢNH -->
+                                <div id="screenshot-footer" class="hidden mt-3 text-xs text-gray-700 bg-yellow-50 border border-yellow-300 p-2.5 rounded flex justify-between items-center font-semibold">
+                                    <span id="screenshot-summary-left"></span>
+                                    <span id="screenshot-summary-right" class="text-red-600 font-bold"></span>
+                                </div>
                             </div>
+
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- CÁC TAB KHÁC GIỮ NGUYÊN BÊN DƯỚI NÀY -->
-            <div id="tab-assign" class="tab-content hidden"><div class="grid grid-cols-2 gap-4 bg-blue-50 p-4 border rounded"><div class="space-y-3 flex flex-col"><input type="hidden" id="edit-ass-id"><select id="ass-target" class="w-full p-2 border rounded font-bold"><option value="ALL">Giao cho TẤT CẢ</option></select><div class="flex gap-2"><div class="w-1/2"><label class="font-bold text-xs text-gray-600 block mb-1">📅 Ngày giao:</label><input type="date" id="ass-assigned-date" class="w-full p-2 border rounded text-sm"></div><div class="w-1/2"><label class="font-bold text-xs text-red-600 block mb-1">⏰ Deadline:</label><input type="date" id="ass-deadline-date" class="w-full p-2 border rounded text-sm border-red-300"></div></div><select id="ass-type" class="w-full p-2 border rounded font-bold text-blue-700"><option value="READING">📖 Dạng Reading (Chia trái/phải)</option><option value="LISTENING">🎧 Dạng Listening (Chia trên/dưới)</option><option value="WRITING" selected>✍️ Dạng Writing (Bình thường)</option></select><input type="text" id="ass-title" placeholder="Tiêu đề bài tập" class="w-full p-2 border rounded"><input type="number" id="ass-timer" value="40" placeholder="Thời gian (phút)" class="w-full p-2 border rounded"><input type="text" id="ass-audio" placeholder="Link Audio (Nếu có)" class="w-full p-2 border rounded"><div class="mt-2"><label class="font-bold text-sm text-green-700">🖼️ Đề bài dạng ẢNH (Hiện bên TRÁI):</label><div id="paste-area" tabindex="0" class="w-full h-12 border-2 border-dashed border-green-400 bg-white flex items-center justify-center text-gray-400 text-sm font-bold mt-1">Dán ảnh vào đây (Ctrl+V) 📋</div><img id="img-preview" class="hidden mt-2 max-h-24 mx-auto border rounded"><input type="hidden" id="ass-img-base64"></div></div><div class="space-y-3 flex flex-col"><div class="flex-grow flex flex-col"><label class="font-bold text-sm text-gray-700">📖 Đề bài dạng TEXT (Hiện bên TRÁI):</label><textarea id="ass-content" rows="6" class="w-full p-2 border rounded flex-grow" placeholder="Nội dung bài đọc/passage..."></textarea></div><div class="flex-grow flex flex-col mt-2"><label class="font-bold text-sm text-pink-600">❓ CÂU HỎI (Hiện bên PHẢI, trên ô làm bài):</label><textarea id="ass-question" rows="5" class="w-full p-2 border-2 border-pink-300 rounded flex-grow" placeholder="Gõ câu hỏi vào đây..."></textarea></div></div></div><div class="flex gap-2 mt-4"><button onclick="cancelEditAss()" id="btn-cancel-ass" class="hidden btn-90s bg-gray-300 px-4 py-2">Hủy</button><button onclick="publishAss()" id="btn-publish-ass" class="btn-90s bg-blue-300 w-full py-2">🚀 Đăng Bài</button></div><div id="ass-list-container" class="space-y-2 max-h-60 overflow-y-auto mt-4 text-sm"></div></div>
-            <div id="tab-todo" class="tab-content hidden"><div class="bg-orange-50 p-4 border rounded flex flex-wrap gap-4 items-end mb-4"><select id="todo-target" class="p-2 border rounded font-bold w-full md:w-auto"><option value="ALL">Giao cho TẤT CẢ</option></select><input type="text" id="todo-title" placeholder="Tên nhiệm vụ" class="p-2 border rounded flex-grow min-w-[200px]"><input type="text" id="todo-url" placeholder="Paste link vào đây (nếu có)" class="p-2 border rounded flex-grow min-w-[200px]"><button onclick="addTodo()" class="btn-90s bg-orange-300 px-6 py-2 w-full md:w-auto">Giao Việc</button></div><div id="todo-list-container" class="space-y-2 max-h-[400px] overflow-y-auto text-sm"></div></div>
-            <div id="tab-handout" class="tab-content hidden"><div class="bg-purple-50 p-4 border rounded flex gap-4 items-end mb-4"><select id="hand-target" class="p-2 border rounded"><option value="ALL">Cho TẤT CẢ</option></select><input type="text" id="hand-title" placeholder="Tên tài liệu" class="p-2 border rounded flex-grow"><input type="text" id="hand-url" placeholder="Link File PDF/Doc" class="p-2 border rounded flex-grow"><button onclick="publishHandout()" id="btn-publish-hand" class="btn-90s bg-purple-300 px-4 py-2">Đăng File</button></div><div id="hand-list-container" class="space-y-2 max-h-60 overflow-y-auto text-sm"></div></div>
-            <div id="tab-grade" class="tab-content hidden"><select id="grade-select" onchange="selectSubmission()" class="w-full p-2 border rounded mb-4 font-bold bg-green-50"><option value="">-- Chọn bài nộp của học sinh để chấm --</option></select><input type="hidden" id="current-grade-id"><div id="grade-file-alert" class="hidden mb-4 p-3 bg-yellow-100 border border-yellow-400 text-yellow-800 rounded font-bold">📎 Học sinh có nộp kèm File đính kèm: <a href="#" id="grade-file-link" target="_blank" class="text-blue-600 underline">Tải xuống / Xem file</a></div><div class="grid grid-cols-2 gap-4"><div class="flex flex-col border border-gray-300 rounded h-[350px]"><div class="bg-gray-100 border-b p-2 flex justify-between items-center text-xs font-bold text-gray-600"><span>📄 Bài gốc của học sinh</span><span class="text-blue-600 bg-blue-100 px-2 py-0.5 rounded-full border border-blue-300"><span id="grade-word-count">0</span> từ</span></div><div class="bg-gray-50 p-4 flex-grow overflow-y-auto text-sm whitespace-pre-wrap" id="grade-original">Bài gốc...</div></div><div class="flex flex-col border border-black rounded h-[350px]"><div class="bg-gray-100 border-b p-2 flex gap-1 flex-wrap text-xs"><button onclick="formatText('strikeThrough'); formatText('foreColor', 'red')" class="px-2 py-1 bg-red-100 text-red-700 border rounded line-through">Sửa (Red)</button><button onclick="formatText('underline'); formatText('foreColor', 'green')" class="px-2 py-1 bg-green-100 text-green-700 border rounded underline">Thêm (Green)</button><button onclick="formatText('hiliteColor', 'yellow')" class="px-2 py-1 bg-yellow-200 border rounded">⭐ Highlight</button><button onclick="formatText('foreColor', 'black'); formatText('underline', false); formatText('strikeThrough', false)" class="px-2 py-1 bg-gray-200 border rounded">Reset</button></div><div id="grading-editor" contenteditable="true" class="p-4 flex-grow overflow-y-auto outline-none text-sm"></div></div></div><div class="mt-4 flex gap-4 items-center"><input type="text" id="grade-score" placeholder="Điểm (Score)" class="p-2 border-2 border-green-400 rounded w-1/4 font-bold text-center text-lg"><button onclick="submitGrade()" class="btn-90s bg-green-300 w-3/4 py-3 text-lg">📤 Trả Bài</button></div></div>
-            <div id="tab-errors" class="tab-content hidden"><div class="flex gap-4 mb-4"><select id="err-target" class="p-2 border rounded font-bold w-1/3"><option value="">-- Chọn Học Sinh --</option></select><button onclick="loadErrorLog()" class="btn-90s bg-yellow-200 px-6 py-2">Xem Bảng Lỗi</button></div><div class="overflow-x-auto h-[450px] border border-gray-300 shadow-inner"><table class="min-w-full bg-white text-left text-sm"><thead class="bg-gray-100 sticky top-0 border-b"><tr><th class="p-2 border-r">No.</th><th class="p-2 border-r w-1/3">Question</th><th class="p-2 border-r">Given Ans</th><th class="p-2 border-r text-red-600">Wrong Choice</th><th class="p-2 text-green-600">Correct & Why</th></tr></thead><tbody id="admin-error-body"><tr><td colspan="5" class="text-center p-4 text-gray-500">Chưa tải dữ liệu...</td></tr></tbody></table></div></div>
+            <!-- ========================================== -->
+            <!-- TAB 2: THỐNG KÊ TỔNG LƯƠNG CÁC THÁNG       -->
+            <!-- ========================================== -->
+            <div id="tab-stats" class="tab-content hidden">
+                
+                <!-- 3 THẺ KPI TỔNG QUAN -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-green-50 border-2 border-green-300 rounded-lg p-4">
+                        <p class="text-xs font-bold text-green-700 uppercase">💵 Tổng Lương Thực Thu (Tất cả tháng)</p>
+                        <p class="text-2xl font-bold text-green-800 mt-1"><span id="stats-total-all">0</span> đ</p>
+                        <p class="text-xs text-gray-500 mt-1">Gồm <span id="stats-count-months">0</span> tháng đã ghi nhận</p>
+                    </div>
+                    <div class="bg-blue-50 border-2 border-blue-300 rounded-lg p-4">
+                        <div class="flex justify-between items-center">
+                            <p class="text-xs font-bold text-blue-700 uppercase">📅 Thực Thu Tháng Đang Xem</p>
+                            <input type="month" id="stats-month-picker" class="text-xs font-bold text-blue-800 bg-white border border-blue-300 rounded px-1.5 py-0.5 cursor-pointer" onchange="renderStatsDetail()">
+                        </div>
+                        <p class="text-2xl font-bold text-blue-800 mt-1"><span id="stats-selected-paid">0</span> đ</p>
+                        <p class="text-xs text-gray-500 mt-1"><span id="stats-selected-count">0</span> lượt đóng học phí</p>
+                    </div>
+                    <div class="bg-orange-50 border-2 border-orange-300 rounded-lg p-4">
+                        <p class="text-xs font-bold text-orange-700 uppercase">⏳ Chưa Chốt Thu (Tháng đang xem)</p>
+                        <p class="text-2xl font-bold text-orange-700 mt-1"><span id="stats-selected-unpaid">0</span> đ</p>
+                        <p class="text-xs text-gray-500 mt-1"><span id="stats-selected-unpaid-count">0</span> lớp chưa chốt sổ</p>
+                    </div>
+                </div>
+
+                <!-- BIỂU ĐỒ & BẢNG TỔNG HỢP THEO THÁNG -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="border-2 border-gray-300 rounded-lg p-4 bg-gray-50">
+                        <h3 class="font-bold text-gray-800 mb-3 text-base">📈 Tổng Lương Theo Từng Tháng (Bấm vào tháng để xem chi tiết)</h3>
+                        <div id="monthly-bars-container" class="space-y-3 max-h-[320px] overflow-y-auto pr-1">
+                            <p class="text-sm text-gray-400 italic">Chưa có dữ liệu lương nào được chốt.</p>
+                        </div>
+                    </div>
+
+                    <!-- FORM NHẬP LƯƠNG THỦ CÔNG (CHO THÁNG CŨ HOẶC KHOẢN NGOÀI) -->
+                    <div class="border-2 border-purple-200 rounded-lg p-4 bg-purple-50">
+                        <h3 class="font-bold text-purple-800 mb-2 text-base">➕ Ghi Nhận Lương Thủ Công (Tháng cũ / Dạy lẻ)</h3>
+                        <p class="text-xs text-gray-600 mb-3">Dùng khi bạn muốn nhập bổ sung lương của các tháng trước hoặc khoản thu ngoài để bảng thống kê đủ dữ liệu.</p>
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <div>
+                                <label class="text-xs font-bold text-gray-600">Chọn lớp / Tên:</label>
+                                <input type="text" id="manual-stu-name" list="students-datalist" placeholder="VD: Thảo Nguyên - L6" class="w-full p-2 border rounded bg-white">
+                                <datalist id="students-datalist"></datalist>
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-gray-600">Thuộc tháng:</label>
+                                <input type="month" id="manual-month" class="w-full p-2 border rounded bg-white">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-gray-600">Số buổi:</label>
+                                <input type="number" step="0.1" id="manual-sessions" placeholder="VD: 8" class="w-full p-2 border rounded bg-white">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-gray-600">Tổng tiền (VNĐ):</label>
+                                <input type="number" id="manual-amount" placeholder="VD: 1520000" class="w-full p-2 border rounded bg-white font-bold text-green-700">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="text-xs font-bold text-gray-600">Ghi chú (tùy chọn):</label>
+                                <input type="text" id="manual-note" placeholder="VD: Đã nhận CK đầu tháng" class="w-full p-2 border rounded bg-white">
+                            </div>
+                        </div>
+                        <button onclick="addManualSalaryLog()" class="btn-90s bg-purple-300 w-full py-2 mt-3 text-sm">💾 Lưu Vào Thống Kê</button>
+                    </div>
+                </div>
+
+                <!-- CHI TIẾT THÁNG ĐANG CHỌN: ĐÃ THU & CHƯA THU -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- BẢNG ĐÃ THU -->
+                    <div class="lg:col-span-2 border-2 border-green-300 rounded-lg p-4 bg-white">
+                        <h3 class="font-bold text-green-800 mb-3 text-base">✅ Chi Tiết Đã Thu - <span id="detail-month-title">--</span></h3>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-sm border-collapse text-left">
+                                <thead class="bg-green-100 border-b-2 border-green-300">
+                                    <tr>
+                                        <th class="p-2 border">Lớp / Học sinh</th>
+                                        <th class="p-2 border text-center">Số buổi</th>
+                                        <th class="p-2 border text-right">Thành tiền</th>
+                                        <th class="p-2 border">Ghi chú / Ngày chốt</th>
+                                        <th class="p-2 border text-center w-12">Xóa</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stats-paid-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- DANH SÁCH CHƯA CHỐT THU -->
+                    <div class="lg:col-span-1 border-2 border-orange-300 rounded-lg p-4 bg-orange-50">
+                        <h3 class="font-bold text-orange-800 mb-3 text-base">⏳ Lớp Chưa Chốt Thu</h3>
+                        <div id="stats-unpaid-list" class="space-y-2 text-sm max-h-[350px] overflow-y-auto"></div>
+                    </div>
+                </div>
+
+            </div>
         </div>
     </div>
 
-    <!-- MODAL XEM TRƯỚC ĐỀ BÀI (ASSIGNMENT) -->
-    <div id="view-ass-modal" class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden flex items-center justify-center p-4"><div class="bg-white rounded-lg w-full max-w-5xl max-h-[95vh] flex flex-col overflow-hidden shadow-2xl"><div class="p-4 border-b flex justify-between items-center bg-blue-50"><h3 id="view-ass-modal-title" class="text-xl font-bold text-blue-800">Tiêu đề bài tập</h3><button onclick="closeAssModal()" class="text-gray-500 font-bold hover:text-red-500 text-2xl px-2">✖</button></div><div class="p-4 overflow-y-auto flex-grow flex flex-col md:flex-row gap-4 bg-gray-100"><div class="w-full md:w-1/2 border rounded p-4 bg-white shadow-sm flex flex-col gap-3"><h4 class="font-bold text-gray-700 border-b pb-2 text-sm uppercase">📖 Nội dung Đề bài (Bên Trái)</h4><div id="view-ass-audio" class="hidden bg-blue-100 p-2 rounded"><audio controls class="w-full h-8"><source src=""></audio></div><img id="view-ass-img" src="" class="max-w-full h-auto hidden border rounded"><div id="view-ass-content" class="whitespace-pre-wrap text-sm text-gray-800 leading-relaxed"></div></div><div class="w-full md:w-1/2 border rounded p-4 bg-pink-50 shadow-sm flex flex-col gap-3"><h4 class="font-bold text-pink-700 border-b border-pink-200 pb-2 text-sm uppercase">❓ Câu hỏi (Bên Phải)</h4><div id="view-ass-question" class="whitespace-pre-wrap text-sm font-medium text-gray-800"></div></div></div></div></div>
-
     <script>
         const ADMIN_PASS = "adaline123";
-        const supabaseUrl = 'https://bcxjskvyromnrrtzqafu.supabase.co'; const supabaseKey = 'sb_publishable_4kpK2eA9PWZsXr0w2GHZYQ_Vq2hzkEO';
-        let dbClient = null; let currentSelectedUser = null; let globalAllStudents = [];
-        
-        let currentDebt = 0; let currentSurplus = 0; let currentBlankPaidSlots = 0;
-        let selectedScheduleDays = []; 
-        let globalNextMonthLabel = "";
-        
-        // Mảng lưu tạm lịch học để xử lý tính năng Swap (Đảo vị trí)
-        window.currentLessonsArray = [];
+        const supabaseUrl = 'https://bcxjskvyromnrrtzqafu.supabase.co';
+        const supabaseKey = 'sb_publishable_4kpK2eA9PWZsXr0w2GHZYQ_Vq2hzkEO';
 
-        window.addEventListener('DOMContentLoaded', () => { 
-            if (window.supabase) { dbClient = window.supabase.createClient(supabaseUrl, supabaseKey); }
-            document.getElementById('admin-pass-input').addEventListener('keypress', function (e) { if (e.key === 'Enter') { checkAdminLogin(); } });
-            
+        let dbClient = null;
+        let currentSelectedUser = null;
+        let globalAllStudents = [];
+        let globalAllTuitionLogs = [];
+        let globalUnbilledLessons = [];
+
+        let currentDebt = 0;
+        let currentSurplus = 0;
+        let currentBlankPaidSlots = 0;
+        let selectedScheduleDays = [];
+        let globalTargetMonthStr = ""; // YYYY-MM
+
+        // Trạng thái mini-tab và chế độ chụp ảnh
+        let allStudentLessons = [];
+        let currentVisibleLessons = [];
+        let currentLessonMiniTab = 'ACTIVE';
+        let isScreenshotMode = false;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.supabase) {
+                dbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+            }
+            document.getElementById('admin-pass-input').addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') checkAdminLogin();
+            });
+
+            // Khởi tạo tháng thu tiền thông minh
             const today = new Date();
             let billYear = today.getFullYear();
             let billMonth = today.getMonth() + 1;
-            
-            if (today.getDate() >= 20) { 
+            if (today.getDate() >= 20) {
                 billMonth++;
                 if (billMonth > 12) { billMonth = 1; billYear++; }
             }
-            
-            const mStr = billMonth.toString().padStart(2, '0');
-            document.getElementById('billing-month').value = `${billYear}-${mStr}`;
+            const defaultMonthVal = `${billYear}-${billMonth.toString().padStart(2, '0')}`;
+            document.getElementById('billing-month').value = defaultMonthVal;
+            document.getElementById('stats-month-picker').value = defaultMonthVal;
+            document.getElementById('manual-month').value = defaultMonthVal;
             updateMonthLabels();
         });
 
+        function formatMoney(num) {
+            return new Intl.NumberFormat('vi-VN').format(Math.round(num || 0));
+        }
+
+        function formatMonthVN(ym) {
+            if (!ym || !ym.includes('-')) return ym || 'Lịch sử cũ';
+            const [y, m] = ym.split('-');
+            return `Tháng ${parseInt(m)}/${y}`;
+        }
+
+        function getPrevMonthStr(ym) {
+            const [y, m] = ym.split('-').map(Number);
+            let pm = m - 1;
+            let py = y;
+            if (pm === 0) { pm = 12; py--; }
+            return `${py}-${pm.toString().padStart(2, '0')}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function checkAdminLogin() {
+            const input = document.getElementById('admin-pass-input').value;
+            if (input === ADMIN_PASS) {
+                document.getElementById('admin-login-overlay').classList.add('hidden');
+                const mainContent = document.getElementById('main-admin-content');
+                mainContent.classList.remove('opacity-0', 'pointer-events-none');
+                refreshAll();
+            } else {
+                document.getElementById('admin-error-msg').classList.remove('hidden');
+                document.getElementById('admin-pass-input').value = '';
+            }
+        }
+
+        async function refreshAll() {
+            await loadStudents();
+            await loadSalaryStats();
+            await calculateGlobalRevenue();
+            if (currentSelectedUser) {
+                await loadLessons(currentSelectedUser);
+            }
+        }
+
+        function switchTab(id) {
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('block');
+            });
+            document.getElementById(id).classList.remove('hidden');
+            document.getElementById(id).classList.add('block');
+            if (id === 'tab-stats') {
+                loadSalaryStats();
+            }
+        }
+
+        function onBillingMonthChange() {
+            updateMonthLabels();
+            if (currentSelectedUser) recalcTuition(false);
+            calculateGlobalRevenue();
+        }
+
         function updateMonthLabels() {
             const val = document.getElementById('billing-month').value;
-            if(!val) return;
-            const [y, m] = val.split('-');
-            const targetMonth = parseInt(m);
-            let prevMonth = targetMonth - 1;
-            if (prevMonth === 0) prevMonth = 12;
-            
-            globalNextMonthLabel = `Tháng ${targetMonth}`;
+            if (!val) return;
+            globalTargetMonthStr = val;
+            const targetMonth = parseInt(val.split('-')[1]);
+            const prevMonthStr = getPrevMonthStr(val);
+            const prevMonth = parseInt(prevMonthStr.split('-')[1]);
 
             document.getElementById('label-debt').innerText = `Tháng ${prevMonth} Lố (Nợ)`;
             document.getElementById('label-surplus').innerText = `Tháng ${prevMonth} Dư`;
             document.getElementById('label-next-month').innerText = `Lịch cố định tháng ${targetMonth}`;
             document.getElementById('label-calc-total').innerText = `THÁNG ${targetMonth} THU = (Lịch cố định + Lố - Dư) x Rate`;
-            document.getElementById('global-revenue-label').innerText = `💰 Dự kiến Thu Tháng ${targetMonth}`;
+            document.getElementById('global-revenue-label').innerText = `💰 Dự kiến Thu ${formatMonthVN(val)}`;
         }
 
-        function checkAdminLogin() { const input = document.getElementById('admin-pass-input').value; if (input === ADMIN_PASS) { document.getElementById('admin-login-overlay').classList.add('hidden'); const mainContent = document.getElementById('main-admin-content'); mainContent.classList.remove('opacity-0', 'pointer-events-none'); refreshAll(); } else { document.getElementById('admin-error-msg').classList.remove('hidden'); document.getElementById('admin-pass-input').value = ''; } }
-        function refreshAll() { loadStudents(); loadAssignments(); loadTodos(); loadHandouts(); loadGradingList(); }
-        function switchTab(id) { document.querySelectorAll('.tab-content').forEach(el => { el.classList.add('hidden'); el.classList.remove('block'); }); document.getElementById(id).classList.remove('hidden'); document.getElementById(id).classList.add('block'); }
-        function formatText(cmd, val = null) { document.execCommand(cmd, false, val); document.getElementById('grading-editor').focus(); }
-        function togglePass(id) { const el = document.getElementById(id); el.type = el.type === 'password' ? 'text' : 'password'; }
+        // ==========================================
+        // QUẢN LÝ HỌC SINH / LỚP
+        // ==========================================
+        async function loadStudents() {
+            const { data } = await dbClient.from('students').select('*').order('id', { ascending: false });
+            if (data) {
+                globalAllStudents = data;
+                document.getElementById('student-count').innerText = data.length;
+                const list = document.getElementById('student-list');
+                const datalist = document.getElementById('students-datalist');
+                list.innerHTML = '';
+                datalist.innerHTML = '';
 
-        document.getElementById('paste-area').addEventListener('paste', function(e) { e.preventDefault(); const items = (e.clipboardData || e.originalEvent.clipboardData).items; for (let index in items) { if (items[index].kind === 'file') { const blob = items[index].getAsFile(); const reader = new FileReader(); reader.onload = function(evt) { document.getElementById('ass-img-base64').value = evt.target.result; document.getElementById('img-preview').src = evt.target.result; document.getElementById('img-preview').classList.remove('hidden'); }; reader.readAsDataURL(blob); } } });
-
-        async function loadStudents() { 
-            const { data } = await dbClient.from('students').select('*').order('id', { ascending: false }); 
-            if (data) { 
-                globalAllStudents = data; 
-                const list = document.getElementById('student-list'); const selAss = document.getElementById('ass-target'); const selHand = document.getElementById('hand-target'); const selTodo = document.getElementById('todo-target'); const selErr = document.getElementById('err-target'); 
-                list.innerHTML = ''; selAss.innerHTML = '<option value="ALL">Giao cho TẤT CẢ</option>'; selHand.innerHTML = '<option value="ALL">Cho TẤT CẢ</option>'; selTodo.innerHTML = '<option value="ALL">Giao cho TẤT CẢ</option>'; selErr.innerHTML = '<option value="">-- Chọn HS --</option>'; 
-                data.forEach(s => { 
-                    list.innerHTML += `<div class="flex gap-2 mb-1"><button onclick="viewStudent('${s.username}')" class="flex-grow text-left p-2 bg-gray-50 border hover:bg-pink-100">👤 ${s.full_name||s.username}</button><button onclick="delStudent('${s.username}')" class="p-2 bg-red-100 text-red-600 border">X</button></div>`; 
-                    const opt = `<option value="${s.username}">${s.full_name||s.username}</option>`; 
-                    selAss.innerHTML += opt; selHand.innerHTML += opt; selTodo.innerHTML += opt; selErr.innerHTML += opt; 
-                }); 
-                calculateGlobalRevenue(); 
-            } 
+                data.forEach(s => {
+                    const isSelected = s.username === currentSelectedUser;
+                    const rateBadge = s.tuition_rate ? `<span class="text-[11px] text-blue-600 font-semibold block">${formatMoney(s.tuition_rate)}đ/buổi</span>` : '';
+                    list.innerHTML += `
+                        <div class="flex gap-1.5 items-stretch">
+                            <button onclick="viewStudent('${s.username}')" class="flex-grow text-left p-2.5 border-2 rounded transition ${isSelected ? 'bg-pink-100 border-pink-500 font-bold' : 'bg-gray-50 border-gray-200 hover:bg-pink-50'}">
+                                <span class="block leading-tight">👤 ${escapeHtml(s.full_name || s.username)}</span>
+                                ${rateBadge}
+                            </button>
+                            <button onclick="delStudent('${s.username}')" class="px-2.5 bg-red-100 text-red-600 border border-red-200 rounded hover:bg-red-200 font-bold text-xs" title="Xóa lớp">X</button>
+                        </div>`;
+                    datalist.innerHTML += `<option value="${escapeHtml(s.full_name || s.username)}">`;
+                });
+            }
         }
 
-        async function addStudent() { const u = document.getElementById('stu-user').value; const p = document.getElementById('stu-pass').value; const n = document.getElementById('stu-name').value; if(!u || !p) return alert("Thiếu TK!"); await dbClient.from('students').insert([{ username: u, password: p, full_name: n }]); loadStudents(); calculateGlobalRevenue(); }
-        
-        function viewStudent(u) { 
-            currentSelectedUser = u; const student = globalAllStudents.find(s => s.username === u); 
-            document.getElementById('student-detail').classList.remove('hidden'); 
-            document.getElementById('detail-name').value = student.full_name||u; 
-            document.getElementById('detail-user').innerText = u; 
-            document.getElementById('detail-pass').value = student.password; 
-            document.getElementById('detail-meet').value = student.meet_link || ""; 
-            
+        async function addStudent() {
+            const name = document.getElementById('stu-name').value.trim();
+            const rate = parseInt(document.getElementById('stu-rate').value) || 0;
+            let user = document.getElementById('stu-user').value.trim();
+
+            if (!name) return alert("Vui lòng nhập Tên lớp / Học sinh!");
+            if (!user) {
+                user = 'lop_' + Date.now().toString().slice(-6);
+            }
+
+            const { error } = await dbClient.from('students').insert([{
+                username: user,
+                password: '123456',
+                full_name: name,
+                tuition_rate: rate,
+                schedule_notes: ''
+            }]);
+
+            if (error) return alert("Lỗi thêm lớp: " + error.message);
+
+            document.getElementById('stu-name').value = '';
+            document.getElementById('stu-rate').value = '';
+            document.getElementById('stu-user').value = '';
+            await loadStudents();
+            viewStudent(user);
+            calculateGlobalRevenue();
+        }
+
+        function viewStudent(u) {
+            currentSelectedUser = u;
+            currentLessonMiniTab = 'ACTIVE';
+            isScreenshotMode = false;
+            updateScreenshotButtonUI();
+
+            const student = globalAllStudents.find(s => s.username === u);
+            if (!student) return;
+
+            document.getElementById('no-student-selected').classList.add('hidden');
+            document.getElementById('student-detail').classList.remove('hidden');
+
+            document.getElementById('detail-name').value = student.full_name || u;
+            document.getElementById('detail-user').innerText = u;
+            document.getElementById('detail-meet').value = student.meet_link || "";
             document.getElementById('tuition-rate').value = student.tuition_rate || 0;
-            const savedSchedule = student.schedule_notes || "";
-            const checkboxes = document.querySelectorAll('.day-checkbox input');
-            checkboxes.forEach(cb => {
-                if (savedSchedule.includes(cb.value)) cb.checked = true;
-                else cb.checked = false;
+
+            const savedSchedule = student.schedule_notes ? student.schedule_notes.split(',') : [];
+            document.querySelectorAll('.day-checkbox input').forEach(cb => {
+                cb.checked = savedSchedule.includes(cb.value);
             });
-            
-            loadLessons(u); 
+
+            loadStudents(); // cập nhật highlight bên trái
+            loadLessons(u);
         }
 
-        function getSessionsTargetMonth(daysOfWeekArray) {
-            if (daysOfWeekArray.length === 0) return 0;
-            const dateVal = document.getElementById('billing-month').value; 
-            if (!dateVal) return 0;
-            
-            const [yearStr, monthStr] = dateVal.split('-');
+        async function updateStudent() {
+            if (!currentSelectedUser) return;
+            await dbClient.from('students').update({
+                full_name: document.getElementById('detail-name').value.trim(),
+                meet_link: document.getElementById('detail-meet').value.trim()
+            }).eq('username', currentSelectedUser);
+            alert("✅ Đã lưu thông tin lớp!");
+            loadStudents();
+        }
+
+        async function delStudent(user) {
+            if (confirm("Xóa lớp này khỏi danh sách? (Lịch sử lương đã chốt vẫn được giữ nguyên)")) {
+                await dbClient.from('students').delete().eq('username', user);
+                if (currentSelectedUser === user) {
+                    currentSelectedUser = null;
+                    document.getElementById('student-detail').classList.add('hidden');
+                    document.getElementById('no-student-selected').classList.remove('hidden');
+                }
+                await loadStudents();
+                calculateGlobalRevenue();
+            }
+        }
+
+        // ==========================================
+        // TÍNH TOÁN HỌC PHÍ & DỰ KIẾN DOANH THU
+        // ==========================================
+        function getSessionsForMonth(daysOfWeekArray, ymStr) {
+            if (!daysOfWeekArray || daysOfWeekArray.length === 0 || !ymStr) return 0;
+            const [yearStr, monthStr] = ymStr.split('-');
             const year = parseInt(yearStr);
-            const month = parseInt(monthStr) - 1; 
-            
+            const month = parseInt(monthStr) - 1;
             const daysInMonth = new Date(year, month + 1, 0).getDate();
             let count = 0;
             for (let d = 1; d <= daysInMonth; d++) {
                 const date = new Date(year, month, d);
-                if (daysOfWeekArray.includes(date.getDay().toString())) { count++; }
+                if (daysOfWeekArray.includes(date.getDay().toString())) count++;
             }
             return count;
         }
 
+        function computeStudentBilling(student, unbilledLessons, targetYM) {
+            const rate = parseInt(student.tuition_rate) || 0;
+            const scheduleDays = student.schedule_notes ? student.schedule_notes.split(',').filter(Boolean) : [];
+            const fixedSessions = getSessionsForMonth(scheduleDays, targetYM);
+
+            const myLessons = (unbilledLessons || []).filter(l => l.username === student.username);
+            let debt = 0;
+            let surplus = 0;
+            let blankPaidSlots = 0;
+
+            myLessons.forEach(l => {
+                const isBlank = !l.session_date && !l.content;
+                if (l.payment_status === 'UNPAID') {
+                    if (l.is_urgent) debt += 0.3;
+                    else if (!isBlank) debt += 1.0;
+                } else if (l.payment_status === 'PAID') {
+                    if (l.is_urgent) surplus += 0.7;
+                    else if (isBlank) { surplus += 1.0; blankPaidSlots += 1; }
+                }
+            });
+
+            let totalSessions = fixedSessions + debt - surplus;
+            if (totalSessions < 0) totalSessions = 0;
+            totalSessions = Number(totalSessions.toFixed(1));
+            const totalMoney = Math.round(totalSessions * rate);
+
+            return { fixedSessions, debt, surplus, blankPaidSlots, totalSessions, totalMoney, rate };
+        }
+
         async function calculateGlobalRevenue() {
-            if(globalAllStudents.length === 0) return;
-            const { data: allLessons } = await dbClient.from('student_lessons').select('*').eq('is_billed', false);
-            
+            if (globalAllStudents.length === 0) {
+                document.getElementById('global-revenue-amount').innerText = '0';
+                return;
+            }
+            const { data: allUnbilled } = await dbClient.from('student_lessons').select('*').eq('is_billed', false);
+            globalUnbilledLessons = allUnbilled || [];
+
+            const targetYM = document.getElementById('billing-month').value;
             let totalRevenue = 0;
 
             for (const student of globalAllStudents) {
-                const rate = student.tuition_rate || 0;
-                if(rate === 0) continue;
-
-                const scheduleDays = student.schedule_notes ? student.schedule_notes.split(',') : [];
-                const targetMonthSessions = getSessionsTargetMonth(scheduleDays);
-
-                const myLessons = (allLessons||[]).filter(l => l.username === student.username);
-                let myDebt = 0; let mySurplus = 0;
-                
-                myLessons.forEach(l => {
-                    const isBlank = !l.session_date && !l.content;
-                    if (l.payment_status === 'UNPAID') {
-                        if (l.is_urgent) myDebt += 0.3;
-                        else if (!isBlank) myDebt += 1.0;
-                    } else if (l.payment_status === 'PAID') {
-                        if (l.is_urgent) mySurplus += 0.7;
-                        else if (isBlank) mySurplus += 1.0;
-                    }
-                });
-
-                let myTotalSessions = targetMonthSessions + myDebt - mySurplus;
-                if(myTotalSessions < 0) myTotalSessions = 0;
-                totalRevenue += (myTotalSessions * rate);
+                const res = computeStudentBilling(student, globalUnbilledLessons, targetYM);
+                totalRevenue += res.totalMoney;
             }
 
-            document.getElementById('global-revenue-amount').innerText = new Intl.NumberFormat('vi-VN').format(totalRevenue);
+            document.getElementById('global-revenue-amount').innerText = formatMoney(totalRevenue);
         }
 
-        function recalcTuition() {
+        function recalcTuition(shouldSave = false) {
             if (!currentSelectedUser) return;
 
             const checkboxes = document.querySelectorAll('.day-checkbox input:checked');
             selectedScheduleDays = Array.from(checkboxes).map(cb => cb.value);
-            saveTuitionConfig(); 
 
-            const targetMonthSessions = getSessionsTargetMonth(selectedScheduleDays);
+            if (shouldSave) saveTuitionConfig();
+
+            const targetYM = document.getElementById('billing-month').value;
+            const targetMonthSessions = getSessionsForMonth(selectedScheduleDays, targetYM);
             document.getElementById('auto-next-month').innerText = targetMonthSessions;
 
             const rate = parseInt(document.getElementById('tuition-rate').value) || 0;
             let totalSessions = targetMonthSessions + currentDebt - currentSurplus;
-            if(totalSessions < 0) totalSessions = 0; 
-            
-            const totalMoney = totalSessions * rate;
+            if (totalSessions < 0) totalSessions = 0;
+            totalSessions = Number(totalSessions.toFixed(1));
 
-            document.getElementById('calc-total-sessions').innerText = Number(totalSessions.toFixed(1));
-            document.getElementById('calc-total-money').innerText = new Intl.NumberFormat('vi-VN').format(totalMoney);
+            const totalMoney = Math.round(totalSessions * rate);
+
+            document.getElementById('calc-total-sessions').innerText = totalSessions;
+            document.getElementById('calc-total-money').innerText = formatMoney(totalMoney);
         }
 
         async function saveTuitionConfig() {
             const scheduleString = selectedScheduleDays.join(',');
+            const rateVal = parseInt(document.getElementById('tuition-rate').value) || 0;
             await dbClient.from('students').update({
-                tuition_rate: document.getElementById('tuition-rate').value || 0,
+                tuition_rate: rateVal,
                 schedule_notes: scheduleString
             }).eq('username', currentSelectedUser);
-            
+
             const sIndex = globalAllStudents.findIndex(s => s.username === currentSelectedUser);
-            if(sIndex > -1) {
-                globalAllStudents[sIndex].tuition_rate = document.getElementById('tuition-rate').value;
+            if (sIndex > -1) {
+                globalAllStudents[sIndex].tuition_rate = rateVal;
                 globalAllStudents[sIndex].schedule_notes = scheduleString;
             }
-            calculateGlobalRevenue(); 
+            calculateGlobalRevenue();
         }
 
-        async function loadLessons(user) { 
-            const { data } = await dbClient.from('student_lessons').select('*').eq('username', user).order('id', { ascending: true }); 
-            window.currentLessonsArray = data || []; // Lưu mảng tạm để dùng cho tính năng Đảo
+        // ==========================================
+        // MINI-TABS & BẢNG BUỔI DẠY
+        // ==========================================
+        async function loadLessons(user) {
+            const { data } = await dbClient.from('student_lessons').select('*').eq('username', user).order('id', { ascending: true });
+            allStudentLessons = data || [];
 
-            let debt = 0; let surplus = 0; let blankPaidSlots = 0;
-            
-            const rowsHtml = window.currentLessonsArray.map((l, index) => {
+            // Tính Dư / Nợ từ các buổi chưa chốt sổ
+            let debt = 0, surplus = 0, blankPaidSlots = 0;
+            allStudentLessons.filter(l => !l.is_billed).forEach(l => {
                 const isBlank = !l.session_date && !l.content;
-                
-                if (!l.is_billed) {
-                    if (l.payment_status === 'UNPAID') {
-                        if (l.is_urgent) debt += 0.3;
-                        else if (!isBlank) debt += 1.0;
-                    } else if (l.payment_status === 'PAID') {
-                        if (l.is_urgent) surplus += 0.7; 
-                        else if (isBlank) { surplus += 1.0; blankPaidSlots += 1; }
-                    }
+                if (l.payment_status === 'UNPAID') {
+                    if (l.is_urgent) debt += 0.3;
+                    else if (!isBlank) debt += 1.0;
+                } else if (l.payment_status === 'PAID') {
+                    if (l.is_urgent) surplus += 0.7;
+                    else if (isBlank) { surplus += 1.0; blankPaidSlots += 1; }
                 }
+            });
 
-                const rowBg = l.is_billed ? 'bg-gray-100 text-gray-500 opacity-80' : 'bg-white';
-                
-                // CODE RENDER NÚT ĐẢO VỊ TRÍ
-                const canMoveUp = index > 0;
-                const canMoveDown = index < window.currentLessonsArray.length - 1;
-                const btnUp = canMoveUp ? `<button onclick="swapLessons(${l.id}, ${window.currentLessonsArray[index-1].id})" class="text-xl hover:scale-125 transition-transform mx-1 cursor-pointer">🔼</button>` : `<span class="inline-block w-8"></span>`;
-                const btnDown = canMoveDown ? `<button onclick="swapLessons(${l.id}, ${window.currentLessonsArray[index+1].id})" class="text-xl hover:scale-125 transition-transform mx-1 cursor-pointer">🔽</button>` : `<span class="inline-block w-8"></span>`;
-
-                return `
-                <tr class="excel-row ${rowBg}">
-                    <td class="excel-cell font-bold">${index + 1}</td>
-                    <td class="excel-cell p-0"><input type="text" placeholder="Nhập ngày..." class="w-full h-full p-2 bg-transparent outline-none text-center" value="${l.session_date||''}" onchange="updateLesson(${l.id}, 'session_date', this.value)"></td>
-                    <td class="excel-cell p-0"><input type="text" placeholder="Nhập nội dung..." class="w-full h-full p-2 bg-transparent outline-none text-left" value="${l.content||''}" onchange="updateLesson(${l.id}, 'content', this.value)"></td>
-                    <td class="excel-cell"><label class="flex items-center justify-center cursor-pointer w-full h-full"><input type="checkbox" class="w-5 h-5 cursor-pointer" ${l.is_urgent ? 'checked' : ''} onchange="updateLesson(${l.id}, 'is_urgent', this.checked)"></label></td>
-                    <td class="excel-cell cursor-pointer font-bold ${l.payment_status==='PAID'?'text-green-600':'text-red-500'}" onclick="togglePayment(${l.id}, '${l.payment_status}')">${l.payment_status==='PAID'?'✅ Đã đóng':'⚠️ Lố/Nợ'}</td>
-                    <td class="excel-cell whitespace-nowrap text-center">${btnUp}${btnDown}</td>
-                    <td class="excel-cell text-red-500 cursor-pointer font-bold text-center hover:bg-red-50" onclick="delLesson(${l.id})">X</td>
-                </tr>`;
-            }).join('');
-
-            currentDebt = debt; 
+            currentDebt = debt;
             currentSurplus = surplus;
             currentBlankPaidSlots = blankPaidSlots;
-            
+
             document.getElementById('stat-debt').innerText = Number(currentDebt.toFixed(1));
             document.getElementById('stat-surplus').innerText = Number(currentSurplus.toFixed(1));
-            document.getElementById('lesson-table-body').innerHTML = rowsHtml;
-            
-            recalcTuition(); 
+
+            renderMiniTabsAndTable();
+            recalcTuition(false);
         }
 
-        // HÀM XỬ LÝ ĐẢO VỊ TRÍ 2 DÒNG (SWAP)
-        async function swapLessons(id1, id2) {
-            const l1 = window.currentLessonsArray.find(l => l.id === id1);
-            const l2 = window.currentLessonsArray.find(l => l.id === id2);
-            if(!l1 || !l2) return;
+        function switchMiniTab(tabKey) {
+            currentLessonMiniTab = tabKey;
+            renderMiniTabsAndTable();
+        }
 
-            // Cập nhật chéo dữ liệu giữa 2 ID
+        function renderMiniTabsAndTable() {
+            const activeLessons = allStudentLessons.filter(l => !l.is_billed);
+            const billedLessons = allStudentLessons.filter(l => l.is_billed);
+
+            // Gom các kỳ đã chốt sổ (billing_period)
+            const periodsSet = new Set();
+            let hasLegacy = false;
+            billedLessons.forEach(l => {
+                if (l.billing_period) periodsSet.add(l.billing_period);
+                else hasLegacy = true;
+            });
+
+            // Sắp xếp tháng mới nhất lên trước
+            const sortedPeriods = Array.from(periodsSet).sort((a, b) => b.localeCompare(a));
+
+            // Nếu tab đang đứng bị rỗng/xóa hết, quay về ACTIVE
+            const validTabs = ['ACTIVE', ...sortedPeriods, ...(hasLegacy ? ['LEGACY'] : [])];
+            if (!validTabs.includes(currentLessonMiniTab)) {
+                currentLessonMiniTab = 'ACTIVE';
+            }
+
+            // Render thanh Mini-Tabs
+            let tabsHtml = `
+                <button onclick="switchMiniTab('ACTIVE')" class="mini-tab-btn ${currentLessonMiniTab === 'ACTIVE' ? 'active' : ''}">
+                    🟢 Đang dạy (${activeLessons.length})
+                </button>`;
+
+            sortedPeriods.forEach(p => {
+                const cnt = billedLessons.filter(l => l.billing_period === p).length;
+                tabsHtml += `
+                    <button onclick="switchMiniTab('${p}')" class="mini-tab-btn ${currentLessonMiniTab === p ? 'active' : ''}">
+                        📁 ${formatMonthVN(p)} (${cnt})
+                    </button>`;
+            });
+
+            if (hasLegacy) {
+                const cnt = billedLessons.filter(l => !l.billing_period).length;
+                tabsHtml += `
+                    <button onclick="switchMiniTab('LEGACY')" class="mini-tab-btn ${currentLessonMiniTab === 'LEGACY' ? 'active' : ''}">
+                        📁 Đã chốt cũ (${cnt})
+                    </button>`;
+            }
+
+            document.getElementById('lesson-mini-tabs').innerHTML = tabsHtml;
+
+            // Lọc danh sách buổi thuộc mini-tab hiện tại
+            if (currentLessonMiniTab === 'ACTIVE') {
+                currentVisibleLessons = activeLessons;
+            } else if (currentLessonMiniTab === 'LEGACY') {
+                currentVisibleLessons = billedLessons.filter(l => !l.billing_period);
+            } else {
+                currentVisibleLessons = billedLessons.filter(l => l.billing_period === currentLessonMiniTab);
+            }
+
+            // Ẩn/hiện thanh công cụ tương ứng
+            const toolbar = document.getElementById('lesson-toolbar');
+            const activeActions = document.getElementById('active-tab-actions');
+            const archiveNotice = document.getElementById('archive-tab-notice');
+            const ssHeader = document.getElementById('screenshot-header');
+            const ssFooter = document.getElementById('screenshot-footer');
+
+            if (isScreenshotMode) {
+                toolbar.classList.add('hidden');
+                ssHeader.classList.remove('hidden');
+                ssFooter.classList.remove('hidden');
+
+                const stuName = document.getElementById('detail-name').value || currentSelectedUser;
+                const periodLabel = currentLessonMiniTab === 'ACTIVE'
+                    ? 'Lịch học hiện tại'
+                    : (currentLessonMiniTab === 'LEGACY' ? 'Lịch sử đã kết toán' : `Kỳ ${formatMonthVN(currentLessonMiniTab)}`);
+
+                document.getElementById('screenshot-title').innerText = `LỊCH HỌC - ${stuName.toUpperCase()}`;
+                document.getElementById('screenshot-subtitle').innerText = `${periodLabel} • Tổng: ${currentVisibleLessons.length} dòng`;
+
+                const taughtCount = currentVisibleLessons.filter(l => (l.session_date || l.content) && !l.is_urgent).length;
+                const urgentCount = currentVisibleLessons.filter(l => l.is_urgent).length;
+                const blankCount = currentVisibleLessons.filter(l => !l.session_date && !l.content && !l.is_urgent).length;
+                document.getElementById('screenshot-summary-left').innerText = `Đã học: ${taughtCount} buổi | Nghỉ gấp (30%): ${urgentCount} | Còn trống: ${blankCount}`;
+
+                if (currentLessonMiniTab === 'ACTIVE') {
+                    const targetLabel = formatMonthVN(document.getElementById('billing-month').value);
+                    const money = document.getElementById('calc-total-money').innerText;
+                    const sess = document.getElementById('calc-total-sessions').innerText;
+                    document.getElementById('screenshot-summary-right').innerText = `Dự kiến ${targetLabel}: ${sess} buổi (${money} đ)`;
+                } else {
+                    document.getElementById('screenshot-summary-right').innerText = `✅ Đã hoàn tất kết toán`;
+                }
+            } else {
+                toolbar.classList.remove('hidden');
+                ssHeader.classList.add('hidden');
+                ssFooter.classList.add('hidden');
+                if (currentLessonMiniTab === 'ACTIVE') {
+                    activeActions.classList.remove('hidden');
+                    archiveNotice.classList.add('hidden');
+                } else {
+                    activeActions.classList.add('hidden');
+                    archiveNotice.classList.remove('hidden');
+                }
+            }
+
+            // Render Header của bảng
+            const thead = document.getElementById('lesson-table-head');
+            if (isScreenshotMode) {
+                thead.innerHTML = `
+                    <tr>
+                        <th class="excel-cell w-12">STT</th>
+                        <th class="excel-cell w-1/4">NGÀY HỌC</th>
+                        <th class="excel-cell w-2/4">NỘI DUNG BÀI HỌC</th>
+                        <th class="excel-cell w-1/4">TRẠNG THÁI</th>
+                    </tr>`;
+            } else {
+                thead.innerHTML = `
+                    <tr>
+                        <th class="excel-cell w-10">STT</th>
+                        <th class="excel-cell w-1/6">NGÀY HỌC</th>
+                        <th class="excel-cell w-2/6">NỘI DUNG</th>
+                        <th class="excel-cell w-24 bg-orange-500 text-white leading-tight">NGHỈ GẤP<br>(30%)</th>
+                        <th class="excel-cell w-1/6">HỌC PHÍ</th>
+                        <th class="excel-cell w-20">ĐẢO</th>
+                        <th class="excel-cell w-16">${currentLessonMiniTab === 'ACTIVE' ? 'XÓA' : 'TÁC VỤ'}</th>
+                    </tr>`;
+            }
+
+            // Render Body của bảng
+            const tbody = document.getElementById('lesson-table-body');
+            if (currentVisibleLessons.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${isScreenshotMode ? 4 : 7}" class="p-6 text-gray-400 italic">Chưa có buổi học nào trong mục này.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = currentVisibleLessons.map((l, index) => {
+                if (isScreenshotMode) {
+                    let statusText = l.payment_status === 'PAID'
+                        ? '<span class="text-green-700 font-bold">✅ Đã đóng</span>'
+                        : '<span class="text-red-600 font-bold">⚠️ Chưa đóng</span>';
+                    if (l.is_urgent) {
+                        statusText = '<span class="text-orange-600 font-bold">⏱ Nghỉ gấp (30%)</span>';
+                    }
+                    const dateDisplay = l.session_date ? escapeHtml(l.session_date) : '<span class="text-gray-400 italic">Chưa học</span>';
+                    const contentDisplay = l.content ? escapeHtml(l.content) : '<span class="text-gray-300">-</span>';
+                    return `
+                        <tr class="excel-row bg-white">
+                            <td class="excel-cell font-bold">${index + 1}</td>
+                            <td class="excel-cell font-medium">${dateDisplay}</td>
+                            <td class="excel-cell text-left">${contentDisplay}</td>
+                            <td class="excel-cell">${statusText}</td>
+                        </tr>`;
+                }
+
+                const canMoveUp = index > 0;
+                const canMoveDown = index < currentVisibleLessons.length - 1;
+                const btnUp = canMoveUp ? `<button onclick="swapLessons(${l.id}, ${currentVisibleLessons[index - 1].id})" class="text-base hover:scale-125 transition-transform mx-0.5 cursor-pointer" title="Đưa lên">🔼</button>` : `<span class="inline-block w-6"></span>`;
+                const btnDown = canMoveDown ? `<button onclick="swapLessons(${l.id}, ${currentVisibleLessons[index + 1].id})" class="text-base hover:scale-125 transition-transform mx-0.5 cursor-pointer" title="Đưa xuống">🔽</button>` : `<span class="inline-block w-6"></span>`;
+
+                const actionCell = currentLessonMiniTab === 'ACTIVE'
+                    ? `<button onclick="delLesson(${l.id})" class="text-red-500 font-bold hover:text-red-700 px-2">X</button>`
+                    : `<button onclick="unbillLesson(${l.id})" class="text-blue-600 font-bold hover:text-blue-800 mr-1" title="Đưa lại về tab Đang dạy">↩</button><button onclick="delLesson(${l.id})" class="text-red-500 font-bold hover:text-red-700" title="Xóa">X</button>`;
+
+                return `
+                    <tr class="excel-row ${l.is_urgent ? 'bg-orange-50' : 'bg-white'}">
+                        <td class="excel-cell font-bold text-gray-600">${index + 1}</td>
+                        <td class="excel-cell p-0"><input type="text" placeholder="Nhập ngày..." class="w-full h-full p-2 bg-transparent outline-none text-center" value="${escapeHtml(l.session_date)}" onchange="updateLesson(${l.id}, 'session_date', this.value)"></td>
+                        <td class="excel-cell p-0"><input type="text" placeholder="Nhập nội dung..." class="w-full h-full p-2 bg-transparent outline-none text-left" value="${escapeHtml(l.content)}" onchange="updateLesson(${l.id}, 'content', this.value)"></td>
+                        <td class="excel-cell"><label class="flex items-center justify-center cursor-pointer w-full h-full"><input type="checkbox" class="w-5 h-5 cursor-pointer" ${l.is_urgent ? 'checked' : ''} onchange="updateLesson(${l.id}, 'is_urgent', this.checked)"></label></td>
+                        <td class="excel-cell cursor-pointer font-bold ${l.payment_status === 'PAID' ? 'text-green-600' : 'text-red-500'}" onclick="togglePayment(${l.id}, '${l.payment_status}')">${l.payment_status === 'PAID' ? '✅ Đã đóng' : '⚠️ Lố/Nợ'}</td>
+                        <td class="excel-cell whitespace-nowrap text-center">${btnUp}${btnDown}</td>
+                        <td class="excel-cell whitespace-nowrap text-center">${actionCell}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function toggleScreenshotMode() {
+            isScreenshotMode = !isScreenshotMode;
+            updateScreenshotButtonUI();
+            renderMiniTabsAndTable();
+        }
+
+        function updateScreenshotButtonUI() {
+            const btn = document.getElementById('btn-screenshot-mode');
+            if (isScreenshotMode) {
+                btn.innerText = '✏️ Quay lại sửa';
+                btn.className = 'px-3 py-1 rounded border-2 border-blue-600 bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition';
+            } else {
+                btn.innerText = '📸 Chụp gửi PH';
+                btn.className = 'px-3 py-1 rounded border-2 border-purple-500 bg-purple-100 text-purple-800 font-bold text-xs hover:bg-purple-200 transition';
+            }
+        }
+
+        async function swapLessons(id1, id2) {
+            const l1 = allStudentLessons.find(l => l.id === id1);
+            const l2 = allStudentLessons.find(l => l.id === id2);
+            if (!l1 || !l2) return;
+
             await dbClient.from('student_lessons').update({
-                session_date: l2.session_date, content: l2.content, payment_status: l2.payment_status, is_urgent: l2.is_urgent, is_billed: l2.is_billed
+                session_date: l2.session_date, content: l2.content, payment_status: l2.payment_status,
+                is_urgent: l2.is_urgent, is_billed: l2.is_billed, billing_period: l2.billing_period
             }).eq('id', id1);
 
             await dbClient.from('student_lessons').update({
-                session_date: l1.session_date, content: l1.content, payment_status: l1.payment_status, is_urgent: l1.is_urgent, is_billed: l1.is_billed
+                session_date: l1.session_date, content: l1.content, payment_status: l1.payment_status,
+                is_urgent: l1.is_urgent, is_billed: l1.is_billed, billing_period: l1.billing_period
             }).eq('id', id2);
 
-            // Load lại bảng
             loadLessons(currentSelectedUser);
         }
 
-        async function processMonthlyTuition() {
-            const targetMonthSessions = Number(document.getElementById('calc-total-sessions').innerText);
-
-            if(!confirm(`Xác nhận học sinh ĐÃ ĐÓNG ${document.getElementById('calc-total-money').innerText} VNĐ cho ${targetMonthSessions} buổi của ${globalNextMonthLabel}?\nHệ thống sẽ lưu trữ lịch cũ và tạo số lịch mới.`)) return;
-            
-            const { data } = await dbClient.from('student_lessons').select('*').eq('username', currentSelectedUser).eq('is_billed', false);
-            if(data && data.length > 0) {
-                const idsToBill = data.filter(l => l.session_date || l.content || l.is_urgent).map(l => l.id);
-                if (idsToBill.length > 0) {
-                    await dbClient.from('student_lessons').update({ is_billed: true, payment_status: 'PAID' }).in('id', idsToBill);
-                }
-            }
-            
-            const autoTargetMonth = parseInt(document.getElementById('auto-next-month').innerText);
-            const rowsToCreate = autoTargetMonth - currentBlankPaidSlots;
-            
-            if(rowsToCreate > 0) {
-                const payloads = []; 
-                for(let i=0; i<rowsToCreate; i++) { 
-                    payloads.push({ username: currentSelectedUser, session_date: '', content: '', payment_status: 'PAID', is_billed: false, is_urgent: false }); 
-                }
-                await dbClient.from('student_lessons').insert(payloads);
-            }
-            alert("✅ Đã ghi nhận thu tiền thành công!"); 
+        async function unbillLesson(id) {
+            await dbClient.from('student_lessons').update({ is_billed: false, billing_period: '' }).eq('id', id);
             loadLessons(currentSelectedUser);
             calculateGlobalRevenue();
         }
 
-        async function addPrepaidLessons() { 
-            const num = parseInt(document.getElementById('prepaid-sessions').value); 
-            if(!num || num <= 0) return alert("Nhập số buổi hợp lệ!"); 
-            const payloads = []; for(let i=0; i<num; i++) { payloads.push({ username: currentSelectedUser, session_date: '', content: '', payment_status: 'PAID', is_billed: false, is_urgent: false }); }
-            await dbClient.from('student_lessons').insert(payloads); 
-            document.getElementById('prepaid-sessions').value = ''; loadLessons(currentSelectedUser); calculateGlobalRevenue();
+        // ==========================================
+        // KẾT TOÁN THÁNG (CHỐT SỔ + TÁCH MINI-TAB + LƯU LƯƠNG)
+        // ==========================================
+        async function processMonthlyTuition() {
+            if (!currentSelectedUser) return;
+            const student = globalAllStudents.find(s => s.username === currentSelectedUser);
+            const studentName = (student && student.full_name) ? student.full_name : currentSelectedUser;
+            const targetYM = document.getElementById('billing-month').value;
+            const prevYM = getPrevMonthStr(targetYM);
+
+            const rate = parseInt(document.getElementById('tuition-rate').value) || 0;
+            const totalSessions = Number(document.getElementById('calc-total-sessions').innerText) || 0;
+            const totalMoney = Math.round(totalSessions * rate);
+
+            // Kiểm tra xem tháng này đã chốt cho học sinh này chưa
+            const alreadyLogged = globalAllTuitionLogs.some(log => log.username === currentSelectedUser && log.billing_month === targetYM);
+            const warnDup = alreadyLogged ? `\n⚠️ LƯU Ý: Lớp này đã có 1 lần chốt sổ trong ${formatMonthVN(targetYM)} rồi!\n` : '';
+
+            const confirmMsg =
+                `Xác nhận kết toán cho "${studentName}":\n` +
+                `• Thu tiền ${formatMonthVN(targetYM)}: ${totalSessions} buổi = ${formatMoney(totalMoney)} đ\n` +
+                `• Các buổi đã dạy ở tab "Đang dạy" sẽ tự chuyển sang mini-tab "📁 ${formatMonthVN(prevYM)}"\n` +
+                `• Tự động tạo lịch trống cho ${formatMonthVN(targetYM)} và cộng vào Thống kê Lương.` +
+                warnDup;
+
+            if (!confirm(confirmMsg)) return;
+
+            // 1. Chuyển các buổi đã có ngày / nội dung / nghỉ gấp sang mini-tab kỳ trước
+            const activeRows = allStudentLessons.filter(l => !l.is_billed);
+            const idsToArchive = activeRows.filter(l => l.session_date || l.content || l.is_urgent).map(l => l.id);
+            if (idsToArchive.length > 0) {
+                await dbClient.from('student_lessons')
+                    .update({ is_billed: true, payment_status: 'PAID', billing_period: prevYM })
+                    .in('id', idsToArchive);
+            }
+
+            // 2. Tạo các buổi trống đã đóng tiền cho tháng mới (trừ đi các ô trống sẵn có)
+            const autoTargetMonth = parseInt(document.getElementById('auto-next-month').innerText) || 0;
+            const rowsToCreate = autoTargetMonth - currentBlankPaidSlots;
+            if (rowsToCreate > 0) {
+                const payloads = [];
+                for (let i = 0; i < rowsToCreate; i++) {
+                    payloads.push({
+                        username: currentSelectedUser,
+                        session_date: '',
+                        content: '',
+                        payment_status: 'PAID',
+                        is_billed: false,
+                        is_urgent: false,
+                        billing_period: ''
+                    });
+                }
+                await dbClient.from('student_lessons').insert(payloads);
+            }
+
+            // 3. Lưu vào bảng thống kê tổng lương
+            const { error: logErr } = await dbClient.from('tuition_logs').insert([{
+                username: currentSelectedUser,
+                student_name: studentName,
+                billing_month: targetYM,
+                sessions: totalSessions,
+                rate: rate,
+                total_amount: totalMoney,
+                note: `Kết toán tự động (${formatMonthVN(targetYM)})`
+            }]);
+
+            if (logErr) {
+                alert("⚠️ Đã chuyển lịch nhưng chưa lưu được vào Thống kê Lương (kiểm tra đã chạy lệnh SQL tạo bảng tuition_logs chưa): " + logErr.message);
+            } else {
+                alert(`✅ Đã chốt ${formatMoney(totalMoney)} đ cho ${formatMonthVN(targetYM)}!\nBuổi cũ đã được cất vào mini-tab "${formatMonthVN(prevYM)}".`);
+            }
+
+            currentLessonMiniTab = 'ACTIVE';
+            await loadLessons(currentSelectedUser);
+            await loadSalaryStats();
+            await calculateGlobalRevenue();
         }
 
-        async function updateLesson(id, field, value) { const payload = {}; payload[field] = value; await dbClient.from('student_lessons').update(payload).eq('id', id); loadLessons(currentSelectedUser); calculateGlobalRevenue(); } 
-        async function addLesson() { await dbClient.from('student_lessons').insert([{ username: currentSelectedUser, session_date: '', content: '', payment_status: 'UNPAID', is_billed: false, is_urgent: false }]); loadLessons(currentSelectedUser); calculateGlobalRevenue(); }
-        async function togglePayment(id, status) { await dbClient.from('student_lessons').update({ payment_status: status === 'PAID' ? 'UNPAID' : 'PAID' }).eq('id', id); loadLessons(currentSelectedUser); calculateGlobalRevenue(); }
-        async function delLesson(id) { await dbClient.from('student_lessons').delete().eq('id', id); loadLessons(currentSelectedUser); calculateGlobalRevenue(); }
+        async function addPrepaidLessons() {
+            const num = parseInt(document.getElementById('prepaid-sessions').value);
+            if (!num || num <= 0) return alert("Nhập số buổi hợp lệ!");
+            const payloads = [];
+            for (let i = 0; i < num; i++) {
+                payloads.push({ username: currentSelectedUser, session_date: '', content: '', payment_status: 'PAID', is_billed: false, is_urgent: false, billing_period: '' });
+            }
+            await dbClient.from('student_lessons').insert(payloads);
+            document.getElementById('prepaid-sessions').value = '';
+            loadLessons(currentSelectedUser);
+            calculateGlobalRevenue();
+        }
 
-        async function updateStudent() { await dbClient.from('students').update({ full_name: document.getElementById('detail-name').value, password: document.getElementById('detail-pass').value }).eq('username', currentSelectedUser); alert("✅ Đã lưu!"); loadStudents(); }
-        async function updateStudentMeet() { await dbClient.from('students').update({ meet_link: document.getElementById('detail-meet').value.trim() }).eq('username', currentSelectedUser); alert("✅ Đã ghim Link!"); loadStudents(); }
-        async function delStudent(user) { if(confirm("XÓA học sinh?")) { await dbClient.from('students').delete().eq('username', user); loadStudents(); document.getElementById('student-detail').classList.add('hidden'); calculateGlobalRevenue(); } }
+        async function updateLesson(id, field, value) {
+            const payload = {};
+            payload[field] = value;
+            await dbClient.from('student_lessons').update(payload).eq('id', id);
+            loadLessons(currentSelectedUser);
+            calculateGlobalRevenue();
+        }
 
-        let allAss = [];
-        async function loadAssignments() { const { data } = await dbClient.from('assignments').select('*').order('id', { ascending: false }); allAss = data || []; document.getElementById('ass-list-container').innerHTML = allAss.map(a => `<div class="p-2 border rounded bg-gray-50 flex justify-between items-center"><div><span class="font-bold">[${a.ass_type||'WRITING'}] ${a.title}</span> <span class="text-xs text-gray-500">(${a.target_student})</span> <br><small class="text-gray-500">📅 ${a.assigned_date||'--'} | ⏰ ${a.deadline_date||'--'}</small></div> <div><button onclick="viewAss(${a.id})" class="bg-blue-100 text-blue-700 px-2 py-1 rounded border border-blue-300 mr-1 font-bold text-xs hover:bg-blue-200">👁️ Xem Đề</button><button onclick="editAss(${a.id})" class="bg-yellow-100 px-2 py-1 rounded border border-yellow-300 mr-1 text-xs hover:bg-yellow-200">Sửa</button><button onclick="delAss(${a.id})" class="bg-red-100 px-2 py-1 rounded border border-red-300 text-xs hover:bg-red-200">Xóa</button></div></div>`).join(''); }
-        function viewAss(id) { const a = allAss.find(x => x.id === id); if(!a) return; document.getElementById('view-ass-modal-title').innerText = `[${a.ass_type||'WRITING'}] ${a.title}`; document.getElementById('view-ass-content').innerText = a.content || 'Không có nội dung Text.'; document.getElementById('view-ass-question').innerText = a.question_text || 'Không có nội dung Câu hỏi.'; const audioDiv = document.getElementById('view-ass-audio'); if(a.audio_url) { audioDiv.classList.remove('hidden'); audioDiv.querySelector('source').src = a.audio_url; audioDiv.querySelector('audio').load(); } else { audioDiv.classList.add('hidden'); } const imgEl = document.getElementById('view-ass-img'); if(a.image_url) { imgEl.classList.remove('hidden'); imgEl.src = a.image_url; } else { imgEl.classList.add('hidden'); } document.getElementById('view-ass-modal').classList.remove('hidden'); }
-        function closeAssModal() { document.getElementById('view-ass-modal').classList.add('hidden'); const audio = document.getElementById('view-ass-audio').querySelector('audio'); if(audio) audio.pause(); }
-        async function publishAss() { const id = document.getElementById('edit-ass-id').value; const payload = { target_student: document.getElementById('ass-target').value, ass_type: document.getElementById('ass-type').value, title: document.getElementById('ass-title').value, assigned_date: document.getElementById('ass-assigned-date').value, deadline_date: document.getElementById('ass-deadline-date').value, image_url: document.getElementById('ass-img-base64').value, audio_url: document.getElementById('ass-audio').value, content: document.getElementById('ass-content').value, question_text: document.getElementById('ass-question').value, timer_minutes: document.getElementById('ass-timer').value||40 }; if (id) { await dbClient.from('assignments').update(payload).eq('id', id); alert("✅ Cập nhật xong!"); cancelEditAss(); } else { await dbClient.from('assignments').insert([payload]); alert("✅ Đã giao bài!"); } loadAssignments(); }
-        function editAss(id) { const a = allAss.find(x => x.id === id); if(!a) return; document.getElementById('edit-ass-id').value = a.id; document.getElementById('ass-target').value = a.target_student||'ALL'; document.getElementById('ass-type').value = a.ass_type||'WRITING'; document.getElementById('ass-title').value = a.title; document.getElementById('ass-assigned-date').value = a.assigned_date||''; document.getElementById('ass-deadline-date').value = a.deadline_date||''; document.getElementById('ass-audio').value = a.audio_url||''; document.getElementById('ass-content').value = a.content||''; document.getElementById('ass-question').value = a.question_text||''; document.getElementById('ass-img-base64').value = a.image_url||''; if(a.image_url){ document.getElementById('img-preview').src = a.image_url; document.getElementById('img-preview').classList.remove('hidden'); } document.getElementById('btn-publish-ass').innerText = "Cập nhật"; document.getElementById('btn-cancel-ass').classList.remove('hidden'); }
-        function cancelEditAss() { document.getElementById('edit-ass-id').value = ''; document.getElementById('ass-question').value = ''; document.getElementById('btn-publish-ass').innerText = "Đăng Bài"; document.getElementById('btn-cancel-ass').classList.add('hidden'); }
-        async function delAss(id) { if(confirm("Xóa?")) { await dbClient.from('assignments').delete().eq('id', id); loadAssignments(); } }
+        async function addLesson() {
+            await dbClient.from('student_lessons').insert([{ username: currentSelectedUser, session_date: '', content: '', payment_status: 'UNPAID', is_billed: false, is_urgent: false, billing_period: '' }]);
+            loadLessons(currentSelectedUser);
+            calculateGlobalRevenue();
+        }
 
-        async function loadTodos() { const { data } = await dbClient.from('todos').select('*').order('id', { ascending: false }); document.getElementById('todo-list-container').innerHTML = (data||[]).map(t => `<div class="p-3 border rounded bg-white flex justify-between items-center shadow-sm"><div><span class="font-bold text-orange-700">📌 ${t.title}</span> <span class="text-xs text-gray-500">(${t.target_student})</span><br>${t.link_url ? `<a href="${t.link_url}" target="_blank" class="text-blue-500 underline text-xs">🔗 ${t.link_url}</a>`:''}</div> <button onclick="delTodo(${t.id})" class="bg-red-200 px-3 py-1 rounded border text-xs font-bold text-red-700">Xóa</button></div>`).join(''); }
-        async function addTodo() { const t = document.getElementById('todo-title').value.trim(); if(!t) return alert("Nhập tên nhiệm vụ!"); await dbClient.from('todos').insert([{ target_student: document.getElementById('todo-target').value, title: t, link_url: document.getElementById('todo-url').value }]); alert("✅ Đã giao nhiệm vụ!"); document.getElementById('todo-title').value = ''; document.getElementById('todo-url').value = ''; loadTodos(); }
-        async function delTodo(id) { if(confirm("Xóa nhiệm vụ này?")) { await dbClient.from('todos').delete().eq('id', id); loadTodos(); } }
+        async function togglePayment(id, status) {
+            await dbClient.from('student_lessons').update({ payment_status: status === 'PAID' ? 'UNPAID' : 'PAID' }).eq('id', id);
+            loadLessons(currentSelectedUser);
+            calculateGlobalRevenue();
+        }
 
-        async function loadHandouts() { const { data } = await dbClient.from('handouts').select('*').order('id', { ascending: false }); document.getElementById('hand-list-container').innerHTML = (data||[]).map(a => `<div class="p-2 border rounded bg-gray-50 flex justify-between"><span>${a.title} (${a.target_student})</span> <div><button onclick="delHand(${a.id})" class="bg-red-200 px-2 rounded border">Xóa</button></div></div>`).join(''); }
-        async function publishHandout() { await dbClient.from('handouts').insert([{ target_student: document.getElementById('hand-target').value, title: document.getElementById('hand-title').value, file_url: document.getElementById('hand-url').value }]); alert("✅ Đã gửi!"); loadHandouts(); }
-        async function delHand(id) { await dbClient.from('handouts').delete().eq('id', id); loadHandouts(); }
+        async function delLesson(id) {
+            if (!confirm("Xóa dòng buổi học này?")) return;
+            await dbClient.from('student_lessons').delete().eq('id', id);
+            loadLessons(currentSelectedUser);
+            calculateGlobalRevenue();
+        }
 
-        let allSubmissions = [];
-        async function loadGradingList() { const { data: assData } = await dbClient.from('assignments').select('id, title'); const assMap = {}; (assData||[]).forEach(a => assMap[a.id] = a.title); const { data: subData } = await dbClient.from('submissions').select('*').order('created_at', { ascending: false }); allSubmissions = subData || []; document.getElementById('grade-select').innerHTML = '<option value="">-- Chọn bài nộp --</option>' + allSubmissions.map(s => `<option value="${s.id}">[${s.score?'✅ Chấm xong':'⏳ Chờ'}] ${s.username} - ${assMap[s.assignment_id]||'Bài tập'} ${s.is_cheated?' 🚨(Gian lận)':''} ${s.file_data?' 📎(Có File)':''}</option>`).join(''); }
-        function selectSubmission() { const sub = allSubmissions.find(s => s.id == document.getElementById('grade-select').value); if(!sub) return; document.getElementById('current-grade-id').value = sub.id; const originalText = sub.content || ''; document.getElementById('grade-original').innerText = originalText; const words = originalText.trim() === '' ? 0 : originalText.trim().split(/\s+/).length; document.getElementById('grade-word-count').innerText = words; document.getElementById('grading-editor').innerHTML = sub.feedback_content || originalText; document.getElementById('grade-score').value = sub.score || ''; const fileBox = document.getElementById('grade-file-alert'); if(sub.file_data) { fileBox.classList.remove('hidden'); document.getElementById('grade-file-link').href = sub.file_data; } else { fileBox.classList.add('hidden'); } }
-        async function submitGrade() { const id = document.getElementById('current-grade-id').value; if(!id) return; await dbClient.from('submissions').update({ score: document.getElementById('grade-score').value, feedback_content: document.getElementById('grading-editor').innerHTML, graded_at: new Date().toISOString() }).eq('id', id); alert("✅ Đã trả bài!"); loadGradingList(); }
+        // ==========================================
+        // TAB 2: THỐNG KÊ TỔNG LƯƠNG CÁC THÁNG
+        // ==========================================
+        async function loadSalaryStats() {
+            const { data, error } = await dbClient.from('tuition_logs').select('*').order('created_at', { ascending: false });
+            if (error) {
+                console.warn("Lỗi tải tuition_logs:", error.message);
+                globalAllTuitionLogs = [];
+            } else {
+                globalAllTuitionLogs = data || [];
+            }
 
-        async function loadErrorLog() { const user = document.getElementById('err-target').value; if(!user) return alert("Chọn học sinh trước!"); const { data } = await dbClient.from('error_logs').select('*').eq('username', user).order('row_index', { ascending: true }); let html = ''; for(let i=1; i<=100; i++) { const row = (data||[]).find(d => d.row_index === i) || {}; html += `<tr class="border-b"><td class="p-2 border-r font-bold">${i}</td><td class="p-2 border-r"><textarea readonly class="w-full bg-transparent outline-none resize-none p-1" rows="2">${row.question||''}</textarea></td><td class="p-2 border-r"><textarea readonly class="w-full bg-transparent outline-none resize-none p-1" rows="2">${row.given_answer||''}</textarea></td><td class="p-2 border-r text-red-500 font-bold"><textarea readonly class="w-full bg-transparent outline-none resize-none p-1" rows="2">${row.wrong_choice||''}</textarea></td><td class="p-2 text-green-600 font-bold"><textarea readonly class="w-full bg-transparent outline-none resize-none p-1" rows="2">${row.correct_answer||''}</textarea></td></tr>`; } document.getElementById('admin-error-body').innerHTML = html; }
+            // Đảm bảo có danh sách buổi chưa chốt để tính phần Chưa chốt thu
+            const { data: unbilled } = await dbClient.from('student_lessons').select('*').eq('is_billed', false);
+            globalUnbilledLessons = unbilled || [];
+
+            renderMonthlyBars();
+            renderStatsDetail();
+        }
+
+        function renderMonthlyBars() {
+            const grouped = {};
+            let grandTotal = 0;
+
+            globalAllTuitionLogs.forEach(log => {
+                const m = log.billing_month || 'Khác';
+                if (!grouped[m]) grouped[m] = { total: 0, count: 0, sessions: 0 };
+                grouped[m].total += (parseInt(log.total_amount) || 0);
+                grouped[m].count += 1;
+                grouped[m].sessions += (parseFloat(log.sessions) || 0);
+                grandTotal += (parseInt(log.total_amount) || 0);
+            });
+
+            const months = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+            document.getElementById('stats-total-all').innerText = formatMoney(grandTotal);
+            document.getElementById('stats-count-months').innerText = months.length;
+
+            const container = document.getElementById('monthly-bars-container');
+            if (months.length === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-400 italic">Chưa có dữ liệu. Hãy bấm "Chốt Sổ" ở tab Quản lý Lớp hoặc nhập thủ công ở bên phải.</p>`;
+                return;
+            }
+
+            const maxTotal = Math.max(...months.map(m => grouped[m].total), 1);
+            const currentSelectedMonth = document.getElementById('stats-month-picker').value;
+
+            container.innerHTML = months.map(m => {
+                const info = grouped[m];
+                const pct = Math.max(8, Math.round((info.total / maxTotal) * 100));
+                const isActive = m === currentSelectedMonth;
+                return `
+                    <div onclick="selectStatsMonth('${m}')" class="cursor-pointer p-2.5 rounded border-2 transition ${isActive ? 'bg-blue-50 border-blue-500 shadow-sm' : 'bg-white border-gray-200 hover:border-green-400'}">
+                        <div class="flex justify-between items-center text-sm mb-1">
+                            <span class="font-bold text-gray-800">${formatMonthVN(m)} <span class="text-xs font-normal text-gray-500">(${info.count} lượt • ${Number(info.sessions.toFixed(1))} buổi)</span></span>
+                            <span class="font-bold text-green-700">${formatMoney(info.total)} đ</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-green-400 to-blue-500 rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function selectStatsMonth(ym) {
+            if (ym && ym.includes('-')) {
+                document.getElementById('stats-month-picker').value = ym;
+            }
+            renderMonthlyBars();
+            renderStatsDetail();
+        }
+
+        function renderStatsDetail() {
+            const selectedYM = document.getElementById('stats-month-picker').value;
+            document.getElementById('detail-month-title').innerText = formatMonthVN(selectedYM);
+
+            const monthLogs = globalAllTuitionLogs.filter(l => l.billing_month === selectedYM);
+            const paidTotal = monthLogs.reduce((sum, l) => sum + (parseInt(l.total_amount) || 0), 0);
+
+            document.getElementById('stats-selected-paid').innerText = formatMoney(paidTotal);
+            document.getElementById('stats-selected-count').innerText = monthLogs.length;
+
+            // Bảng đã thu
+            const tbody = document.getElementById('stats-paid-tbody');
+            if (monthLogs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400 italic">Chưa có lớp nào chốt thu trong ${formatMonthVN(selectedYM)}.</td></tr>`;
+            } else {
+                tbody.innerHTML = monthLogs.map(l => {
+                    const dateStr = l.created_at ? new Date(l.created_at).toLocaleDateString('vi-VN') : '';
+                    return `
+                        <tr class="border-b hover:bg-green-50">
+                            <td class="p-2 border font-semibold text-gray-800">${escapeHtml(l.student_name || l.username)}</td>
+                            <td class="p-2 border text-center">${l.sessions || 0}</td>
+                            <td class="p-2 border text-right font-bold text-green-700">${formatMoney(l.total_amount)} đ</td>
+                            <td class="p-2 border text-xs text-gray-600">${escapeHtml(l.note || '')} <span class="text-gray-400">(${dateStr})</span></td>
+                            <td class="p-2 border text-center"><button onclick="delSalaryLog(${l.id})" class="text-red-500 font-bold hover:text-red-700">X</button></td>
+                        </tr>`;
+                }).join('');
+            }
+
+            // Danh sách lớp chưa chốt thu trong tháng đang xem
+            const paidUsernames = new Set(monthLogs.map(l => l.username));
+            const unpaidStudents = globalAllStudents.filter(s => !paidUsernames.has(s.username));
+
+            let unpaidTotal = 0;
+            const unpaidHtml = unpaidStudents.map(s => {
+                const res = computeStudentBilling(s, globalUnbilledLessons, selectedYM);
+                unpaidTotal += res.totalMoney;
+                return `
+                    <div class="p-2.5 bg-white border border-orange-200 rounded flex justify-between items-center gap-2">
+                        <div>
+                            <p class="font-bold text-gray-800 leading-tight">${escapeHtml(s.full_name || s.username)}</p>
+                            <p class="text-xs text-orange-700 font-semibold mt-0.5">Dự kiến: ${res.totalSessions} buổi • ${formatMoney(res.totalMoney)} đ</p>
+                        </div>
+                        <button onclick="jumpToStudent('${s.username}', '${selectedYM}')" class="bg-blue-100 text-blue-700 border border-blue-300 px-2 py-1 rounded text-xs font-bold hover:bg-blue-200 whitespace-nowrap">Chốt ➔</button>
+                    </div>`;
+            }).join('');
+
+            document.getElementById('stats-selected-unpaid').innerText = formatMoney(unpaidTotal);
+            document.getElementById('stats-selected-unpaid-count').innerText = unpaidStudents.length;
+            document.getElementById('stats-unpaid-list').innerHTML = unpaidStudents.length > 0
+                ? unpaidHtml
+                : `<p class="text-sm text-green-700 font-semibold italic text-center py-6">🎉 Tất cả các lớp đều đã chốt thu trong ${formatMonthVN(selectedYM)}!</p>`;
+        }
+
+        function jumpToStudent(username, ym) {
+            document.getElementById('billing-month').value = ym;
+            updateMonthLabels();
+            switchTab('tab-manage');
+            viewStudent(username);
+            calculateGlobalRevenue();
+        }
+
+        async function addManualSalaryLog() {
+            const name = document.getElementById('manual-stu-name').value.trim();
+            const ym = document.getElementById('manual-month').value;
+            const sessions = parseFloat(document.getElementById('manual-sessions').value) || 0;
+            const amount = parseInt(document.getElementById('manual-amount').value) || 0;
+            const note = document.getElementById('manual-note').value.trim() || 'Nhập thủ công';
+
+            if (!name || !ym || amount <= 0) {
+                return alert("Vui lòng nhập đủ Tên lớp, Tháng và Tổng tiền!");
+            }
+
+            // Gắn username nếu khớp tên lớp hiện có (để tự bỏ khỏi danh sách Chưa thu)
+            const matchedStu = globalAllStudents.find(s => (s.full_name || '').toLowerCase() === name.toLowerCase());
+            const username = matchedStu ? matchedStu.username : 'manual_' + Date.now();
+            const rate = sessions > 0 ? Math.round(amount / sessions) : amount;
+
+            const { error } = await dbClient.from('tuition_logs').insert([{
+                username,
+                student_name: name,
+                billing_month: ym,
+                sessions,
+                rate,
+                total_amount: amount,
+                note
+            }]);
+
+            if (error) return alert("Lỗi lưu: " + error.message);
+
+            document.getElementById('manual-stu-name').value = '';
+            document.getElementById('manual-sessions').value = '';
+            document.getElementById('manual-amount').value = '';
+            document.getElementById('manual-note').value = '';
+            document.getElementById('stats-month-picker').value = ym;
+
+            alert("✅ Đã thêm vào thống kê lương!");
+            loadSalaryStats();
+        }
+
+        async function delSalaryLog(id) {
+            if (!confirm("Xóa khoản thu này khỏi bảng thống kê?")) return;
+            await dbClient.from('tuition_logs').delete().eq('id', id);
+            loadSalaryStats();
+        }
     </script>
 </body>
 </html>
