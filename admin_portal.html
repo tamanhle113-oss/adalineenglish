@@ -12,7 +12,7 @@
         .torn-paper { background-color: #fff; position: relative; box-shadow: 4px 4px 0px rgba(0,0,0,0.1); border: 2px dashed #98c9a3; border-radius: 5px; }
         .btn-90s { background-color: #FDFD96; border: 2px solid #000; box-shadow: 3px 3px 0px #000; font-weight: 600; cursor: pointer; transition: all 0.1s; }
         .btn-90s:active { box-shadow: 0px 0px 0px #000; transform: translate(3px, 3px); }
-        .btn-90s:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0px #000; }
+        .btn-90s:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: 2px 2px 0px #000; }
         .excel-header { background-color: #D97A73; color: white; border: 1px solid #000; }
         .excel-row { border: 1px solid #000; }
         .excel-cell { border: 1px solid #000; padding: 8px; }
@@ -41,15 +41,20 @@
         <div class="mb-5 torn-paper p-5 bg-white flex flex-col md:flex-row justify-between items-center gap-4">
             <div>
                 <h2 class="text-2xl md:text-3xl font-bold text-green-700">Tutor Tracker & Lương 👩‍🏫</h2>
-                <p class="text-xs text-gray-500 mt-1">Theo dõi buổi dạy, tự động kết toán học phí & thống kê thu nhập</p>
+                <p class="text-xs text-gray-500 mt-1">Theo dõi buổi dạy, tự động kết toán học phí, tạo tin nhắn & thống kê thu nhập</p>
             </div>
             
-            <div class="bg-yellow-100 border-2 border-yellow-400 p-3 rounded-lg shadow-sm flex items-center gap-4">
-                <div>
-                    <p class="text-xs font-bold text-gray-600 uppercase" id="global-revenue-label">💰 Dự kiến Thu Tháng Tới</p>
-                    <p class="text-2xl font-bold text-green-700"><span id="global-revenue-amount">0</span> đ</p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <div class="bg-yellow-100 border-2 border-yellow-400 p-3 rounded-lg shadow-sm flex items-center gap-4">
+                    <div>
+                        <p class="text-xs font-bold text-gray-600 uppercase" id="global-revenue-label">💰 Dự kiến Thu Tháng Tới</p>
+                        <p class="text-2xl font-bold text-green-700"><span id="global-revenue-amount">0</span> đ</p>
+                    </div>
                 </div>
-                <button onclick="refreshAll()" class="btn-90s bg-green-200 px-4 py-2 text-sm whitespace-nowrap">🔄 Cập nhật</button>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button id="btn-global-undo" onclick="undoLastCloseMonth()" disabled class="btn-90s bg-orange-200 px-3 py-2 text-xs sm:text-sm whitespace-nowrap" title="Chưa có lần chốt sổ nào để hoàn tác">↩ Hoàn tác chốt sổ (Ctrl+Z)</button>
+                    <button onclick="refreshAll()" class="btn-90s bg-green-200 px-4 py-2 text-sm whitespace-nowrap">🔄 Cập nhật</button>
+                </div>
             </div>
         </div>
 
@@ -84,7 +89,7 @@
                     <div class="w-full lg:w-3/4">
                         <div id="no-student-selected" class="text-center py-24 text-gray-400">
                             <p class="text-5xl mb-3">👈</p>
-                            <p class="font-semibold">Chọn một học sinh bên trái để ghi buổi dạy và tính học phí.</p>
+                            <p class="font-semibold">Chọn một học sinh bên trái để ghi buổi dạy, xem tin nhắn và tính học phí.</p>
                         </div>
 
                         <div id="student-detail" class="hidden">
@@ -92,7 +97,7 @@
                             <div class="bg-gray-50 border rounded p-3 mb-4 flex flex-wrap justify-between items-center gap-3">
                                 <div class="flex items-center gap-2 flex-grow">
                                     <span class="text-xl">👤</span>
-                                    <input type="text" id="detail-name" class="text-lg font-bold text-purple-700 bg-white border px-2 py-1 rounded flex-grow max-w-xs">
+                                    <input type="text" id="detail-name" oninput="refreshTuitionMessagePreview(true)" class="text-lg font-bold text-purple-700 bg-white border px-2 py-1 rounded flex-grow max-w-xs">
                                     <span class="text-xs text-gray-400 hidden sm:inline">(@<span id="detail-user"></span>)</span>
                                 </div>
                                 <div class="flex items-center gap-2">
@@ -145,15 +150,27 @@
                                     </div>
                                 </div>
 
-                                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-yellow-100 p-3 rounded border border-yellow-400 gap-3">
+                                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-yellow-100 p-3 rounded border border-yellow-400 gap-3 mb-3">
                                     <div>
                                         <p class="text-xs font-bold text-gray-600 uppercase" id="label-calc-total">THÁNG MỚI THU = (Lịch cố định + Lố - Dư) x Rate</p>
                                         <p class="text-2xl font-bold text-red-600"><span id="calc-total-sessions">0</span> buổi = <span id="calc-total-money">0</span> đ</p>
                                     </div>
                                     <div class="flex flex-wrap gap-2">
-                                        <button onclick="copyTuitionMessageOnly()" class="btn-90s bg-blue-200 px-3 py-2 font-bold whitespace-nowrap text-sm" title="Copy tin nhắn thu tiền mà chưa chốt sổ">📋 Copy tin nhắn</button>
                                         <button onclick="processMonthlyTuition()" class="btn-90s bg-green-400 px-4 py-2 font-bold whitespace-nowrap text-sm">✅ Chốt Sổ & Sang Tháng Mới</button>
                                     </div>
+                                </div>
+
+                                <!-- KHUNG TẠO & COPY TIN NHẮN THU TIỀN (LUÔN HIỂN THỊ) -->
+                                <div class="bg-blue-50 border-2 border-blue-300 rounded-lg p-3">
+                                    <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                                        <label for="tuition-msg-preview" class="text-xs font-bold text-blue-800 uppercase">📩 Tin nhắn thu tiền (Tự động tạo theo số liệu trên)</label>
+                                        <div class="flex flex-wrap gap-2">
+                                            <button type="button" onclick="refreshTuitionMessagePreview(true)" class="px-2.5 py-1 border border-blue-400 bg-white text-blue-700 rounded text-xs font-bold hover:bg-blue-100 transition">↻ Tạo lại</button>
+                                            <button type="button" onclick="copyTuitionMessageOnly()" class="btn-90s bg-blue-300 px-3 py-1 text-xs font-bold whitespace-nowrap">📋 Copy Tin Nhắn</button>
+                                        </div>
+                                    </div>
+                                    <textarea id="tuition-msg-preview" rows="4" oninput="onMessageManualEdit()" placeholder="Chọn học sinh để tự động tạo tin nhắn thu tiền..." class="w-full p-2.5 border border-blue-300 rounded text-sm bg-white outline-none focus:border-blue-600 leading-relaxed"></textarea>
+                                    <p id="tuition-msg-hint" class="text-[11px] text-gray-500 mt-1">Gợi ý: Bạn có thể sửa tay tên/cách xưng hô trực tiếp ở ô trên rồi bấm <strong>Copy Tin Nhắn</strong> trước khi thu tiền, khi nào tiền về mới bấm <strong>Chốt Sổ</strong>.</p>
                                 </div>
                             </div>
                             
@@ -177,8 +194,9 @@
                                         <button onclick="addPrepaidLessons()" class="btn-90s bg-green-200 px-3 py-1 text-xs font-bold whitespace-nowrap">+ Tạo sẵn (Đã đóng)</button>
                                         <button onclick="addLesson()" class="btn-90s bg-red-200 px-3 py-1 text-xs font-bold whitespace-nowrap">+ 1 Buổi lẻ (Chưa đóng)</button>
                                     </div>
-                                    <div id="archive-tab-notice" class="hidden flex items-center gap-2 text-xs text-gray-600 font-semibold">
-                                        <span>📁 Đây là lịch sử các buổi đã kết toán. Bạn vẫn có thể sửa chữ hoặc bấm ↩ để đưa về "Đang dạy".</span>
+                                    <div id="archive-tab-notice" class="hidden w-full flex flex-wrap justify-between items-center gap-2 text-xs text-gray-700 font-semibold">
+                                        <span>📁 Lịch sử các buổi đã kết toán. Có thể sửa chữ, bấm ↩ từng dòng hoặc hoàn tác cả kỳ.</span>
+                                        <button onclick="openRollbackPeriodModal()" class="btn-90s bg-orange-200 px-3 py-1.5 text-xs font-bold whitespace-nowrap">↩ Hoàn tác cả kỳ này về Đang dạy</button>
                                     </div>
                                 </div>
 
@@ -333,9 +351,51 @@
         </div>
     </div>
 
-    <!-- TOAST THÔNG BÁO COPY -->
-    <div id="copy-toast" class="hidden fixed bottom-5 right-5 z-[200] max-w-sm bg-gray-900 text-white px-4 py-3 rounded-lg shadow-xl border-2 border-black flex items-center gap-3 text-sm font-semibold">
-        <span id="copy-toast-text"></span>
+    <!-- MODAL HOÀN TÁC KỲ ĐÃ KẾT TOÁN (CHO DỮ LIỆU ĐÃ CHỐT TRƯỚC ĐÓ) -->
+    <div id="rollback-period-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 z-[150] flex items-center justify-center p-4" onclick="if (event.target.id === 'rollback-period-modal') closeRollbackModal()">
+        <div class="bg-white rounded-lg border-4 border-black shadow-2xl max-w-lg w-full p-5">
+            <div class="flex justify-between items-center border-b-2 border-dashed border-gray-300 pb-2 mb-3">
+                <h3 id="rollback-modal-title" class="text-lg font-bold text-orange-800">↩ Hoàn tác kỳ đã chốt sổ</h3>
+                <button onclick="closeRollbackModal()" class="text-gray-500 hover:text-black font-bold text-lg px-2" title="Đóng">✕</button>
+            </div>
+
+            <div class="space-y-3 text-sm">
+                <label class="flex items-start gap-2.5 p-2.5 bg-blue-50 border border-blue-200 rounded cursor-pointer">
+                    <input type="checkbox" id="rb-check-unbill" checked class="mt-0.5 w-4 h-4">
+                    <span>Chuyển toàn bộ <strong id="rb-lesson-count">0</strong> buổi trong mục này quay lại tab <strong>🟢 Đang dạy</strong>.</span>
+                </label>
+
+                <div class="p-2.5 bg-red-50 border border-red-200 rounded space-y-2">
+                    <p class="font-bold text-xs text-red-800 uppercase">Xóa bản ghi thu tiền bị chốt nhầm ở Thống kê Lương:</p>
+                    <div id="rollback-logs-container" class="space-y-1.5 text-xs"></div>
+                </div>
+
+                <label class="flex items-start gap-2.5 p-2.5 bg-yellow-50 border border-yellow-300 rounded cursor-pointer">
+                    <input type="checkbox" id="rb-check-delete-blanks" class="mt-0.5 w-4 h-4">
+                    <span class="flex-grow">
+                        Xóa bớt
+                        <input type="number" id="rb-blank-count-input" min="0" value="0" onclick="event.stopPropagation()" class="w-14 mx-1 px-1.5 py-0.5 border border-gray-400 rounded text-center font-bold bg-white">
+                        dòng trống ("Đã đóng") mới nhất ở tab <strong>Đang dạy</strong>
+                        <span class="block text-xs text-gray-500 mt-0.5">(Hiện đang có <strong id="rb-blank-available">0</strong> dòng trống "Đã đóng" trong tab Đang dạy.)</span>
+                    </span>
+                </label>
+
+                <p class="text-[11px] text-gray-500 italic bg-gray-50 p-2 rounded border">
+                    Lưu ý: Các buổi chốt trước khi có tính năng Ctrl+Z đã được đánh dấu "Đã đóng". Nếu trước đó có buổi nào là "Lố/Nợ", sau khi hoàn tác bạn bấm lại vào ô Học phí của buổi đó để đổi về "Lố/Nợ" nhé.
+                </p>
+            </div>
+
+            <div class="flex justify-end gap-2 mt-4">
+                <button onclick="closeRollbackModal()" class="px-4 py-2 border-2 border-gray-400 rounded font-semibold text-sm bg-gray-100 hover:bg-gray-200">Hủy</button>
+                <button id="btn-confirm-rollback" onclick="confirmRollbackPeriod()" class="btn-90s bg-orange-300 px-4 py-2 text-sm">↩ Xác nhận Hoàn tác</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST THÔNG BÁO COPY & HOÀN TÁC -->
+    <div id="copy-toast" class="hidden fixed bottom-5 right-5 z-[200] max-w-md bg-gray-900 text-white px-4 py-3 rounded-lg shadow-xl border-2 border-black flex items-center gap-3 text-sm font-semibold">
+        <span id="copy-toast-text" class="flex-grow"></span>
+        <button id="copy-toast-undo-btn" onclick="undoLastCloseMonth()" class="hidden bg-orange-300 text-black px-2.5 py-1 rounded text-xs font-bold whitespace-nowrap hover:bg-orange-200">↩ Hoàn tác</button>
         <button id="copy-toast-retry-btn" onclick="retryCopyLastMessage()" class="hidden bg-yellow-300 text-black px-2.5 py-1 rounded text-xs font-bold whitespace-nowrap hover:bg-yellow-200">Copy lại</button>
     </div>
 
@@ -343,6 +403,7 @@
         const ADMIN_PASS = "adaline123";
         const supabaseUrl = 'https://bcxjskvyromnrrtzqafu.supabase.co';
         const supabaseKey = 'sb_publishable_4kpK2eA9PWZsXr0w2GHZYQ_Vq2hzkEO';
+        const UNDO_STORAGE_KEY = 'tutor_tracker_undo_stack_v1';
 
         let dbClient = null;
         let currentSelectedUser = null;
@@ -362,8 +423,12 @@
         let currentLessonMiniTab = 'ACTIVE';
         let isScreenshotMode = false;
 
-        // Trạng thái modal chốt sổ & copy tin nhắn
+        // Trạng thái modal chốt sổ, copy tin nhắn & hoàn tác
         let pendingCloseData = null;
+        let pendingRollbackState = null;
+        let undoStack = [];
+        let isUndoing = false;
+        let isMessageManuallyEdited = false;
         let lastCopiedMessage = '';
         let toastTimeoutId = null;
 
@@ -371,11 +436,33 @@
             if (window.supabase) {
                 dbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
             }
+            loadUndoStack();
+            updateUndoButtonsUI();
+
             document.getElementById('admin-pass-input').addEventListener('keypress', function (e) {
                 if (e.key === 'Enter') checkAdminLogin();
             });
+
             document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape') closeMonthModal();
+                if (e.key === 'Escape') {
+                    closeMonthModal();
+                    closeRollbackModal();
+                    return;
+                }
+                const keyLower = (e.key || '').toLowerCase();
+                if ((e.ctrlKey || e.metaKey) && keyLower === 'z' && !e.shiftKey && !e.altKey) {
+                    const activeEl = document.activeElement;
+                    const tag = activeEl ? activeEl.tagName.toLowerCase() : '';
+                    const isEditable = tag === 'input' || tag === 'textarea' || (activeEl && activeEl.isContentEditable);
+                    const isUnlocked = document.getElementById('admin-login-overlay').classList.contains('hidden');
+                    const closeModalOpen = !document.getElementById('close-month-modal').classList.contains('hidden');
+                    const rollbackModalOpen = !document.getElementById('rollback-period-modal').classList.contains('hidden');
+
+                    if (!isEditable && isUnlocked && !closeModalOpen && !rollbackModalOpen && undoStack.length > 0) {
+                        e.preventDefault();
+                        undoLastCloseMonth();
+                    }
+                }
             });
 
             // Khởi tạo tháng thu tiền thông minh
@@ -415,10 +502,18 @@
             return `${py}-${pm.toString().padStart(2, '0')}`;
         }
 
+        function getNextMonthStr(ym) {
+            if (!ym || !ym.includes('-')) return '';
+            const [y, m] = ym.split('-').map(Number);
+            let nm = m + 1;
+            let ny = y;
+            if (nm === 13) { nm = 1; ny++; }
+            return `${ny}-${nm.toString().padStart(2, '0')}`;
+        }
+
         function getShortStudentName(fullName) {
             const cleaned = String(fullName || '').trim();
             if (!cleaned) return 'bạn';
-            // Cắt phần ghi chú lớp sau dấu "-" hoặc "(" (VD: "Thảo Nguyên - L6" -> "Thảo Nguyên")
             return cleaned.split(/\s*[-–(]\s*/)[0].trim() || cleaned;
         }
 
@@ -428,6 +523,133 @@
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
+        }
+
+        // ==========================================
+        // QUẢN LÝ UNDO (CTRL+Z) CHỐT SỔ
+        // ==========================================
+        function loadUndoStack() {
+            try {
+                const raw = localStorage.getItem(UNDO_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                undoStack = Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                undoStack = [];
+            }
+        }
+
+        function saveUndoStack() {
+            try {
+                localStorage.setItem(UNDO_STORAGE_KEY, JSON.stringify(undoStack.slice(-10)));
+            } catch (e) {
+                console.warn('Không lưu được lịch sử Undo:', e);
+            }
+        }
+
+        function updateUndoButtonsUI() {
+            const btn = document.getElementById('btn-global-undo');
+            if (!btn) return;
+            if (undoStack.length > 0 && !isUndoing) {
+                const latest = undoStack[undoStack.length - 1];
+                btn.disabled = false;
+                btn.innerText = `↩ Hoàn tác (${undoStack.length}) • Ctrl+Z`;
+                btn.title = `Hoàn tác kết toán ${formatMonthVN(latest.targetYM)} của "${latest.studentName}" (${formatMoney(latest.totalMoney)}đ)`;
+            } else if (isUndoing) {
+                btn.disabled = true;
+                btn.innerText = '⏳ Đang hoàn tác...';
+            } else {
+                btn.disabled = true;
+                btn.innerText = '↩ Hoàn tác chốt sổ (Ctrl+Z)';
+                btn.title = 'Chưa có lần chốt sổ nào trong bộ nhớ Ctrl+Z. Để lùi kỳ đã chốt trước đó, mở tab tháng cũ và bấm "Hoàn tác cả kỳ này".';
+            }
+        }
+
+        async function undoLastCloseMonth() {
+            if (undoStack.length === 0 || isUndoing) {
+                showCopyToast('Chưa có thao tác chốt sổ mới nào để Ctrl+Z. Hãy vào tab tháng cũ để hoàn tác cả kỳ.', true);
+                return;
+            }
+
+            const snap = undoStack[undoStack.length - 1];
+            isUndoing = true;
+            updateUndoButtonsUI();
+
+            try {
+                // 1. Khôi phục chính xác trạng thái gốc của từng buổi đã chuyển sang kỳ trước
+                if (Array.isArray(snap.archivedBefore) && snap.archivedBefore.length > 0) {
+                    const groups = {};
+                    snap.archivedBefore.forEach(item => {
+                        const key = `${item.is_billed ? 1 : 0}|${item.payment_status}|${item.billing_period || ''}`;
+                        if (!groups[key]) {
+                            groups[key] = {
+                                is_billed: Boolean(item.is_billed),
+                                payment_status: item.payment_status,
+                                billing_period: item.billing_period || '',
+                                ids: []
+                            };
+                        }
+                        groups[key].ids.push(item.id);
+                    });
+
+                    for (const g of Object.values(groups)) {
+                        const { error: restoreErr } = await dbClient.from('student_lessons')
+                            .update({
+                                is_billed: g.is_billed,
+                                payment_status: g.payment_status,
+                                billing_period: g.billing_period
+                            })
+                            .in('id', g.ids);
+                        if (restoreErr) throw new Error('Lỗi khôi phục buổi học: ' + restoreErr.message);
+                    }
+                }
+
+                // 2. Xóa chính xác các dòng trống đã tạo cho tháng mới
+                if (Array.isArray(snap.createdLessonIds) && snap.createdLessonIds.length > 0) {
+                    const { error: delBlankErr } = await dbClient.from('student_lessons')
+                        .delete()
+                        .in('id', snap.createdLessonIds);
+                    if (delBlankErr) throw new Error('Lỗi xóa dòng trống mới tạo: ' + delBlankErr.message);
+                }
+
+                // 3. Xóa chính xác bản ghi lương trong tuition_logs
+                if (snap.createdTuitionLogId !== null && snap.createdTuitionLogId !== undefined) {
+                    const { error: delLogErr } = await dbClient.from('tuition_logs')
+                        .delete()
+                        .eq('id', snap.createdTuitionLogId);
+                    if (delLogErr) throw new Error('Lỗi xóa bản ghi thống kê lương: ' + delLogErr.message);
+                }
+
+                undoStack.pop();
+                saveUndoStack();
+
+                // Đưa giao diện về lại đúng học sinh và kỳ thu tiền vừa hoàn tác
+                if (snap.targetYM) {
+                    document.getElementById('billing-month').value = snap.targetYM;
+                    updateMonthLabels();
+                }
+
+                switchTab('tab-manage');
+                currentLessonMiniTab = 'ACTIVE';
+                await loadStudents();
+
+                if (globalAllStudents.some(s => s.username === snap.username)) {
+                    if (currentSelectedUser !== snap.username) {
+                        viewStudent(snap.username);
+                    } else {
+                        await loadLessons(snap.username);
+                    }
+                }
+
+                await loadSalaryStats();
+                await calculateGlobalRevenue();
+
+                showCopyToast(`↩ Đã hoàn tác chốt sổ ${formatMonthVN(snap.targetYM)} của "${snap.studentName}"!`);
+            } catch (err) {
+                showCopyToast(`⚠️ Không hoàn tác được: ${err.message}`, true);
+            } finally {
+                isUndoing = false;
+                updateUndoButtonsUI();
+            }
         }
 
         // ==========================================
@@ -456,7 +678,6 @@
 
         function copyTextToClipboard(text) {
             lastCopiedMessage = text;
-            // Gọi đồng bộ ngay trong click handler để giữ user gesture (đặc biệt trên Safari/iOS)
             if (navigator.clipboard && window.isSecureContext) {
                 return navigator.clipboard.writeText(text)
                     .then(() => true)
@@ -465,23 +686,27 @@
             return Promise.resolve(legacyCopyText(text));
         }
 
-        function showCopyToast(msg, isWarning = false, showRetry = false) {
+        function showCopyToast(msg, isWarning = false, opts = {}) {
+            const { showRetry = false, showUndo = false, duration = null } = opts;
             const toast = document.getElementById('copy-toast');
             const textEl = document.getElementById('copy-toast-text');
             const retryBtn = document.getElementById('copy-toast-retry-btn');
+            const undoBtn = document.getElementById('copy-toast-undo-btn');
 
             textEl.innerText = msg;
-            toast.className = `fixed bottom-5 right-5 z-[200] max-w-sm px-4 py-3 rounded-lg shadow-xl border-2 border-black flex items-center gap-3 text-sm font-semibold ${isWarning ? 'bg-orange-600 text-white' : 'bg-gray-900 text-white'}`;
-            if (showRetry && lastCopiedMessage) {
-                retryBtn.classList.remove('hidden');
-            } else {
-                retryBtn.classList.add('hidden');
-            }
+            toast.className = `fixed bottom-5 right-5 z-[200] max-w-md px-4 py-3 rounded-lg shadow-xl border-2 border-black flex items-center gap-3 text-sm font-semibold ${isWarning ? 'bg-orange-600 text-white' : 'bg-gray-900 text-white'}`;
+
+            if (showRetry && lastCopiedMessage) retryBtn.classList.remove('hidden');
+            else retryBtn.classList.add('hidden');
+
+            if (showUndo && undoStack.length > 0) undoBtn.classList.remove('hidden');
+            else undoBtn.classList.add('hidden');
 
             if (toastTimeoutId) clearTimeout(toastTimeoutId);
+            const timeoutMs = duration || (showUndo ? 12000 : (showRetry ? 9000 : 4500));
             toastTimeoutId = setTimeout(() => {
                 toast.classList.add('hidden');
-            }, showRetry ? 9000 : 4500);
+            }, timeoutMs);
         }
 
         function retryCopyLastMessage() {
@@ -490,18 +715,20 @@
                 if (ok) {
                     showCopyToast('📋 Đã copy lại tin nhắn thu tiền!');
                 } else {
-                    showCopyToast('⚠️ Trình duyệt chặn copy tự động, hãy bôi đen copy thủ công.', true, false);
+                    showCopyToast('⚠️ Trình duyệt chặn copy tự động, hãy bôi đen copy thủ công.', true);
                 }
             });
         }
 
         function buildTuitionMessage() {
+            if (!currentSelectedUser) return '';
+            const targetYM = document.getElementById('billing-month').value;
+            if (!targetYM || !targetYM.includes('-')) return '';
+
             const nameInput = document.getElementById('detail-name').value.trim();
             const student = globalAllStudents.find(s => s.username === currentSelectedUser);
             const rawName = nameInput || (student && student.full_name) || currentSelectedUser || 'bạn';
             const shortName = getShortStudentName(rawName);
-
-            const targetYM = document.getElementById('billing-month').value;
             const targetMonth = parseInt(targetYM.split('-')[1]);
 
             const activeRows = allStudentLessons.filter(l => !l.is_billed);
@@ -517,7 +744,6 @@
             const totalSessions = rawTotal < 0 ? 0 : rawTotal;
             const totalMoney = Math.round(totalSessions * rate);
 
-            // Mô tả số buổi đã học tháng này
             let taughtDesc = `${taughtCount} buổi`;
             if (urgentCount > 0) {
                 taughtDesc = taughtCount > 0
@@ -525,7 +751,6 @@
                     : `${urgentCount} buổi nghỉ gấp (tính 30%)`;
             }
 
-            // Mô tả buổi dư / lố tháng này
             let statusDesc = '';
             if (surplus > 0 && debt === 0) {
                 statusDesc = ` (còn dư ${surplus} buổi đã đóng)`;
@@ -535,7 +760,6 @@
                 statusDesc = ` (còn dư ${surplus} buổi đã đóng, phát sinh ${debt} buổi chưa đóng)`;
             }
 
-            // Mô tả tính toán buổi tháng tới
             let nextDesc = `tháng tới dự kiến học ${autoTargetMonth} buổi`;
             if (rawTotal < 0) {
                 const carryOver = formatSessionNum(Math.abs(rawTotal));
@@ -555,14 +779,40 @@
             return `Cô ơi con gửi cô thống kê các buổi học tháng này của ${shortName} cùng dự kiến các buổi tháng ${targetMonth} ạ. Tháng này ${shortName} học ${taughtDesc}${statusDesc}; ${nextDesc}. Tổng học phí tháng ${targetMonth} của bạn là ${formatMoney(totalMoney)}đ. Cô chuyển khoản qua tài khoản này giúp con ạ. Con cảm ơn cô!`;
         }
 
+        function onMessageManualEdit() {
+            isMessageManuallyEdited = true;
+            const hint = document.getElementById('tuition-msg-hint');
+            if (hint) {
+                hint.innerHTML = '✏️ Bạn đang dùng nội dung đã chỉnh tay. Bấm <strong>↻ Tạo lại</strong> nếu muốn cập nhật lại theo công thức tự động.';
+            }
+        }
+
+        function refreshTuitionMessagePreview(force = false) {
+            const box = document.getElementById('tuition-msg-preview');
+            if (!box) return;
+            if (!currentSelectedUser) {
+                box.value = '';
+                return;
+            }
+            if (force || !isMessageManuallyEdited) {
+                box.value = buildTuitionMessage();
+                isMessageManuallyEdited = false;
+                const hint = document.getElementById('tuition-msg-hint');
+                if (hint) {
+                    hint.innerHTML = 'Gợi ý: Bạn có thể sửa tay tên/cách xưng hô trực tiếp ở ô trên rồi bấm <strong>Copy Tin Nhắn</strong> trước khi thu tiền, khi nào tiền về mới bấm <strong>Chốt Sổ</strong>.';
+                }
+            }
+        }
+
         function copyTuitionMessageOnly() {
             if (!currentSelectedUser) return;
-            const msg = buildTuitionMessage();
+            const box = document.getElementById('tuition-msg-preview');
+            const msg = (box && box.value.trim()) ? box.value.trim() : buildTuitionMessage();
             copyTextToClipboard(msg).then(ok => {
                 if (ok) {
                     showCopyToast('📋 Đã copy tin nhắn thu tiền vào bàn phím!');
                 } else {
-                    showCopyToast('⚠️ Không tự copy được, bấm "Copy lại" để thử lại.', true, true);
+                    showCopyToast('⚠️ Không tự copy được, bấm "Copy lại" để thử lại.', true, { showRetry: true });
                 }
             });
         }
@@ -570,6 +820,11 @@
         function closeMonthModal() {
             document.getElementById('close-month-modal').classList.add('hidden');
             pendingCloseData = null;
+        }
+
+        function closeRollbackModal() {
+            document.getElementById('rollback-period-modal').classList.add('hidden');
+            pendingRollbackState = null;
         }
 
         function checkAdminLogin() {
@@ -688,6 +943,7 @@
             currentSelectedUser = u;
             currentLessonMiniTab = 'ACTIVE';
             isScreenshotMode = false;
+            isMessageManuallyEdited = false;
             updateScreenshotButtonUI();
 
             const student = globalAllStudents.find(s => s.username === u);
@@ -716,7 +972,8 @@
                 full_name: document.getElementById('detail-name').value.trim(),
                 meet_link: document.getElementById('detail-meet').value.trim()
             }).eq('username', currentSelectedUser);
-            alert("✅ Đã lưu thông tin lớp!");
+            refreshTuitionMessagePreview(true);
+            showCopyToast("✅ Đã lưu thông tin lớp!");
             loadStudents();
         }
 
@@ -819,6 +1076,8 @@
 
             document.getElementById('calc-total-sessions').innerText = totalSessions;
             document.getElementById('calc-total-money').innerText = formatMoney(totalMoney);
+
+            refreshTuitionMessagePreview(true);
         }
 
         async function saveTuitionConfig() {
@@ -844,7 +1103,6 @@
             const { data } = await dbClient.from('student_lessons').select('*').eq('username', user).order('id', { ascending: true });
             allStudentLessons = data || [];
 
-            // Tính Dư / Nợ từ các buổi chưa chốt sổ
             let debt = 0, surplus = 0, blankPaidSlots = 0;
             allStudentLessons.filter(l => !l.is_billed).forEach(l => {
                 const isBlank = !l.session_date && !l.content;
@@ -877,7 +1135,6 @@
             const activeLessons = allStudentLessons.filter(l => !l.is_billed);
             const billedLessons = allStudentLessons.filter(l => l.is_billed);
 
-            // Gom các kỳ đã chốt sổ (billing_period)
             const periodsSet = new Set();
             let hasLegacy = false;
             billedLessons.forEach(l => {
@@ -885,16 +1142,13 @@
                 else hasLegacy = true;
             });
 
-            // Sắp xếp tháng mới nhất lên trước
             const sortedPeriods = Array.from(periodsSet).sort((a, b) => b.localeCompare(a));
 
-            // Nếu tab đang đứng bị rỗng/xóa hết, quay về ACTIVE
             const validTabs = ['ACTIVE', ...sortedPeriods, ...(hasLegacy ? ['LEGACY'] : [])];
             if (!validTabs.includes(currentLessonMiniTab)) {
                 currentLessonMiniTab = 'ACTIVE';
             }
 
-            // Render thanh Mini-Tabs
             let tabsHtml = `
                 <button onclick="switchMiniTab('ACTIVE')" class="mini-tab-btn ${currentLessonMiniTab === 'ACTIVE' ? 'active' : ''}">
                     🟢 Đang dạy (${activeLessons.length})
@@ -918,7 +1172,6 @@
 
             document.getElementById('lesson-mini-tabs').innerHTML = tabsHtml;
 
-            // Lọc danh sách buổi thuộc mini-tab hiện tại
             if (currentLessonMiniTab === 'ACTIVE') {
                 currentVisibleLessons = activeLessons;
             } else if (currentLessonMiniTab === 'LEGACY') {
@@ -927,7 +1180,6 @@
                 currentVisibleLessons = billedLessons.filter(l => l.billing_period === currentLessonMiniTab);
             }
 
-            // Ẩn/hiện thanh công cụ tương ứng
             const toolbar = document.getElementById('lesson-toolbar');
             const activeActions = document.getElementById('active-tab-actions');
             const archiveNotice = document.getElementById('archive-tab-notice');
@@ -973,7 +1225,6 @@
                 }
             }
 
-            // Render Header của bảng
             const thead = document.getElementById('lesson-table-head');
             if (isScreenshotMode) {
                 thead.innerHTML = `
@@ -996,7 +1247,6 @@
                     </tr>`;
             }
 
-            // Render Body của bảng
             const tbody = document.getElementById('lesson-table-body');
             if (currentVisibleLessons.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="${isScreenshotMode ? 4 : 7}" class="p-6 text-gray-400 italic">Chưa có buổi học nào trong mục này.</td></tr>`;
@@ -1086,7 +1336,125 @@
         }
 
         // ==========================================
-        // KẾT TOÁN THÁNG (MỞ MODAL -> AUTO COPY -> CHỐT SỔ)
+        // HOÀN TÁC CẢ KỲ ĐÃ CHỐT (CHO LẦN CHỐT TRƯỚC ĐÓ)
+        // ==========================================
+        function openRollbackPeriodModal() {
+            if (!currentSelectedUser || currentLessonMiniTab === 'ACTIVE') return;
+
+            const archivePeriod = currentLessonMiniTab;
+            const targetNextYM = archivePeriod !== 'LEGACY' ? getNextMonthStr(archivePeriod) : '';
+            const lessonIds = currentVisibleLessons.map(l => l.id);
+
+            const studentLogs = globalAllTuitionLogs.filter(l => l.username === currentSelectedUser);
+            const exactMonthLogs = targetNextYM ? studentLogs.filter(l => l.billing_month === targetNextYM) : [];
+            const candidateLogs = exactMonthLogs.length > 0 ? exactMonthLogs : studentLogs.slice(0, 3);
+
+            const blankPaidActiveDesc = allStudentLessons
+                .filter(l => !l.is_billed && l.payment_status === 'PAID' && !l.session_date && !l.content && !l.is_urgent)
+                .sort((a, b) => b.id - a.id);
+
+            const student = globalAllStudents.find(s => s.username === currentSelectedUser);
+            const scheduleDays = student && student.schedule_notes ? student.schedule_notes.split(',').filter(Boolean) : [];
+            const fixedNextSessions = targetNextYM ? getSessionsForMonth(scheduleDays, targetNextYM) : 0;
+            const suggestedBlankDel = Math.min(blankPaidActiveDesc.length, fixedNextSessions);
+
+            pendingRollbackState = {
+                username: currentSelectedUser,
+                archivePeriod,
+                lessonIds,
+                candidateLogs,
+                blankPaidActiveIdsDesc: blankPaidActiveDesc.map(l => l.id)
+            };
+
+            const periodTitle = archivePeriod === 'LEGACY' ? 'Đã chốt cũ' : formatMonthVN(archivePeriod);
+            document.getElementById('rollback-modal-title').innerText = `↩ Hoàn tác ${periodTitle}`;
+            document.getElementById('rb-lesson-count').innerText = lessonIds.length;
+            document.getElementById('rb-check-unbill').checked = lessonIds.length > 0;
+
+            const logsContainer = document.getElementById('rollback-logs-container');
+            if (candidateLogs.length === 0) {
+                logsContainer.innerHTML = `<p class="text-gray-500 italic">Không tìm thấy bản ghi lương nào của lớp này trong Thống kê Lương.</p>`;
+            } else {
+                logsContainer.innerHTML = candidateLogs.map(log => {
+                    const isExact = targetNextYM && log.billing_month === targetNextYM;
+                    const dateStr = log.created_at ? new Date(log.created_at).toLocaleString('vi-VN') : '';
+                    return `
+                        <label class="flex items-start gap-2 p-1.5 bg-white border rounded cursor-pointer">
+                            <input type="checkbox" class="rb-log-checkbox mt-0.5 w-4 h-4" value="${escapeHtml(log.id)}" ${isExact ? 'checked' : ''}>
+                            <span>
+                                <strong>${formatMonthVN(log.billing_month)}</strong>: ${log.sessions || 0} buổi = <strong class="text-green-700">${formatMoney(log.total_amount)}đ</strong>
+                                <span class="block text-gray-500">${escapeHtml(log.note || '')} ${dateStr ? `(${dateStr})` : ''}</span>
+                            </span>
+                        </label>`;
+                }).join('');
+            }
+
+            const blankInput = document.getElementById('rb-blank-count-input');
+            const blankCheck = document.getElementById('rb-check-delete-blanks');
+            document.getElementById('rb-blank-available').innerText = blankPaidActiveDesc.length;
+            blankInput.max = blankPaidActiveDesc.length;
+            blankInput.value = suggestedBlankDel;
+            blankCheck.checked = suggestedBlankDel > 0;
+
+            document.getElementById('rollback-period-modal').classList.remove('hidden');
+        }
+
+        async function confirmRollbackPeriod() {
+            if (!pendingRollbackState) return;
+            const state = { ...pendingRollbackState };
+            const shouldUnbill = document.getElementById('rb-check-unbill').checked;
+            const shouldDelBlanks = document.getElementById('rb-check-delete-blanks').checked;
+            const blankCount = Math.max(0, Math.min(parseInt(document.getElementById('rb-blank-count-input').value) || 0, state.blankPaidActiveIdsDesc.length));
+
+            const checkedLogIds = Array.from(document.querySelectorAll('.rb-log-checkbox:checked')).map(cb => cb.value);
+            const logsToDelete = state.candidateLogs
+                .filter(l => checkedLogIds.includes(String(l.id)))
+                .map(l => l.id);
+
+            const confirmBtn = document.getElementById('btn-confirm-rollback');
+            confirmBtn.disabled = true;
+            confirmBtn.innerText = 'Đang hoàn tác...';
+
+            try {
+                if (shouldUnbill && state.lessonIds.length > 0) {
+                    const { error } = await dbClient.from('student_lessons')
+                        .update({ is_billed: false, billing_period: '' })
+                        .in('id', state.lessonIds);
+                    if (error) throw new Error('Lỗi đưa buổi về Đang dạy: ' + error.message);
+                }
+
+                if (logsToDelete.length > 0) {
+                    const { error } = await dbClient.from('tuition_logs')
+                        .delete()
+                        .in('id', logsToDelete);
+                    if (error) throw new Error('Lỗi xóa bản ghi thống kê lương: ' + error.message);
+                }
+
+                if (shouldDelBlanks && blankCount > 0) {
+                    const idsToDel = state.blankPaidActiveIdsDesc.slice(0, blankCount);
+                    const { error } = await dbClient.from('student_lessons')
+                        .delete()
+                        .in('id', idsToDel);
+                    if (error) throw new Error('Lỗi xóa dòng trống: ' + error.message);
+                }
+
+                closeRollbackModal();
+                currentLessonMiniTab = 'ACTIVE';
+                await loadLessons(state.username);
+                await loadSalaryStats();
+                await calculateGlobalRevenue();
+
+                showCopyToast('↩ Đã hoàn tác kỳ chốt sổ về lại tab Đang dạy!');
+            } catch (err) {
+                showCopyToast(`⚠️ Lỗi hoàn tác: ${err.message}`, true);
+            } finally {
+                confirmBtn.disabled = false;
+                confirmBtn.innerText = '↩ Xác nhận Hoàn tác';
+            }
+        }
+
+        // ==========================================
+        // KẾT TOÁN THÁNG (MỞ MODAL -> AUTO COPY -> CHỐT SỔ + LƯU UNDO)
         // ==========================================
         function processMonthlyTuition() {
             if (!currentSelectedUser) return;
@@ -1119,6 +1487,7 @@
                 <p>• Thu tiền <strong>${formatMonthVN(targetYM)}</strong>: <strong class="text-red-600">${totalSessions} buổi = ${formatMoney(totalMoney)}đ</strong></p>
                 <p>• Các buổi đã dạy ở tab "Đang dạy" sẽ chuyển sang <strong>📁 ${formatMonthVN(prevYM)}</strong></p>
                 <p>• Tự tạo lịch trống cho ${formatMonthVN(targetYM)} và ghi vào Thống kê Lương.</p>
+                <p class="text-xs text-orange-700 font-semibold pt-1">↩ Nếu lỡ tay bấm chốt, bạn nhấn Ctrl+Z hoặc nút Hoàn tác để quay lại ngay.</p>
             `;
 
             const dupWarn = document.getElementById('close-modal-dup-warn');
@@ -1129,7 +1498,8 @@
                 dupWarn.classList.add('hidden');
             }
 
-            document.getElementById('close-month-msg-input').value = buildTuitionMessage();
+            const liveBox = document.getElementById('tuition-msg-preview');
+            document.getElementById('close-month-msg-input').value = (liveBox && liveBox.value.trim()) ? liveBox.value.trim() : buildTuitionMessage();
             document.getElementById('close-month-modal').classList.remove('hidden');
         }
 
@@ -1146,17 +1516,41 @@
             confirmBtn.disabled = true;
             confirmBtn.innerText = 'Đang chốt sổ...';
 
+            const undoSnapshot = {
+                type: 'CLOSE_MONTH',
+                timestamp: Date.now(),
+                username: data.username,
+                studentName: data.studentName,
+                targetYM: data.targetYM,
+                prevYM: data.prevYM,
+                totalSessions: data.totalSessions,
+                totalMoney: data.totalMoney,
+                archivedBefore: [],
+                createdLessonIds: [],
+                createdTuitionLogId: null
+            };
+
             try {
-                // 1. Chuyển các buổi đã có ngày / nội dung / nghỉ gấp sang mini-tab kỳ trước
+                // 1. Lưu trạng thái gốc & chuyển các buổi đã dạy sang mini-tab kỳ trước
                 const activeRows = allStudentLessons.filter(l => !l.is_billed);
-                const idsToArchive = activeRows.filter(l => l.session_date || l.content || l.is_urgent).map(l => l.id);
+                const rowsToArchive = activeRows.filter(l => l.session_date || l.content || l.is_urgent);
+                const idsToArchive = rowsToArchive.map(l => l.id);
+
                 if (idsToArchive.length > 0) {
-                    await dbClient.from('student_lessons')
+                    const { error: archiveErr } = await dbClient.from('student_lessons')
                         .update({ is_billed: true, payment_status: 'PAID', billing_period: data.prevYM })
                         .in('id', idsToArchive);
+                    if (archiveErr) throw new Error('Lỗi lưu trữ buổi cũ: ' + archiveErr.message);
+
+                    undoSnapshot.archivedBefore = rowsToArchive.map(l => ({
+                        id: l.id,
+                        is_billed: Boolean(l.is_billed),
+                        payment_status: l.payment_status,
+                        billing_period: l.billing_period || ''
+                    }));
                 }
 
-                // 2. Tạo các buổi trống đã đóng tiền cho tháng mới (trừ đi các ô trống sẵn có)
+                // 2. Tạo các buổi trống đã đóng tiền cho tháng mới & lấy lại ID để Undo xóa chính xác
                 const rowsToCreate = data.autoTargetMonth - data.blankPaidSlots;
                 if (rowsToCreate > 0) {
                     const payloads = [];
@@ -1171,19 +1565,36 @@
                             billing_period: ''
                         });
                     }
-                    await dbClient.from('student_lessons').insert(payloads);
+                    const { data: insertedLessons, error: insertErr } = await dbClient
+                        .from('student_lessons')
+                        .insert(payloads)
+                        .select('id');
+                    if (insertErr) throw new Error('Lỗi tạo buổi tháng mới: ' + insertErr.message);
+                    undoSnapshot.createdLessonIds = (insertedLessons || []).map(r => r.id);
                 }
 
-                // 3. Lưu vào bảng thống kê tổng lương
-                const { error: logErr } = await dbClient.from('tuition_logs').insert([{
-                    username: data.username,
-                    student_name: data.studentName,
-                    billing_month: data.targetYM,
-                    sessions: data.totalSessions,
-                    rate: data.rate,
-                    total_amount: data.totalMoney,
-                    note: `Kết toán tự động (${formatMonthVN(data.targetYM)})`
-                }]);
+                // 3. Lưu vào bảng thống kê tổng lương & lấy lại ID để Undo xóa chính xác
+                const { data: insertedLogs, error: logErr } = await dbClient
+                    .from('tuition_logs')
+                    .insert([{
+                        username: data.username,
+                        student_name: data.studentName,
+                        billing_month: data.targetYM,
+                        sessions: data.totalSessions,
+                        rate: data.rate,
+                        total_amount: data.totalMoney,
+                        note: `Kết toán tự động (${formatMonthVN(data.targetYM)})`
+                    }])
+                    .select('id');
+
+                if (!logErr && insertedLogs && insertedLogs[0]) {
+                    undoSnapshot.createdTuitionLogId = insertedLogs[0].id;
+                }
+
+                // Lưu vào stack Undo dù logErr có xảy ra hay không (vì bước 1 & 2 đã chạy)
+                undoStack.push(undoSnapshot);
+                saveUndoStack();
+                updateUndoButtonsUI();
 
                 const copyOk = await copyPromise;
                 closeMonthModal();
@@ -1197,16 +1608,29 @@
                     showCopyToast(
                         `${copyOk ? '✅ Đã copy tin nhắn! ' : ''}⚠️ Chưa lưu được Thống kê Lương: ${logErr.message}`,
                         true,
-                        !copyOk
+                        { showRetry: !copyOk, showUndo: true }
                     );
                 } else if (copyOk) {
-                    showCopyToast(`✅ Đã chốt ${formatMoney(data.totalMoney)}đ & tự động copy tin nhắn!`);
+                    showCopyToast(
+                        `✅ Đã chốt ${formatMoney(data.totalMoney)}đ & copy tin nhắn!`,
+                        false,
+                        { showUndo: true }
+                    );
                 } else {
-                    showCopyToast(`✅ Đã chốt ${formatMoney(data.totalMoney)}đ! Bấm "Copy lại" để lấy tin nhắn.`, true, true);
+                    showCopyToast(
+                        `✅ Đã chốt ${formatMoney(data.totalMoney)}đ! Bấm "Copy lại" để lấy tin nhắn.`,
+                        true,
+                        { showRetry: true, showUndo: true }
+                    );
                 }
             } catch (err) {
+                if (undoSnapshot.archivedBefore.length > 0 || undoSnapshot.createdLessonIds.length > 0) {
+                    undoStack.push(undoSnapshot);
+                    saveUndoStack();
+                    updateUndoButtonsUI();
+                }
                 const copyOk = await copyPromise;
-                showCopyToast(`⚠️ Có lỗi khi chốt sổ: ${err.message}`, true, !copyOk);
+                showCopyToast(`⚠️ Có lỗi khi chốt sổ: ${err.message}`, true, { showRetry: !copyOk, showUndo: undoStack.length > 0 });
             } finally {
                 confirmBtn.disabled = false;
                 confirmBtn.innerText = '✅ Xác nhận Chốt & Copy';
@@ -1265,7 +1689,6 @@
                 globalAllTuitionLogs = data || [];
             }
 
-            // Đảm bảo có danh sách buổi chưa chốt để tính phần Chưa chốt thu
             const { data: unbilled } = await dbClient.from('student_lessons').select('*').eq('is_billed', false);
             globalUnbilledLessons = unbilled || [];
 
@@ -1334,7 +1757,6 @@
             document.getElementById('stats-selected-paid').innerText = formatMoney(paidTotal);
             document.getElementById('stats-selected-count').innerText = monthLogs.length;
 
-            // Bảng đã thu
             const tbody = document.getElementById('stats-paid-tbody');
             if (monthLogs.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400 italic">Chưa có lớp nào chốt thu trong ${formatMonthVN(selectedYM)}.</td></tr>`;
@@ -1352,7 +1774,6 @@
                 }).join('');
             }
 
-            // Danh sách lớp chưa chốt thu trong tháng đang xem
             const paidUsernames = new Set(monthLogs.map(l => l.username));
             const unpaidStudents = globalAllStudents.filter(s => !paidUsernames.has(s.username));
 
@@ -1396,7 +1817,6 @@
                 return alert("Vui lòng nhập đủ Tên lớp, Tháng và Tổng tiền!");
             }
 
-            // Gắn username nếu khớp tên lớp hiện có (để tự bỏ khỏi danh sách Chưa thu)
             const matchedStu = globalAllStudents.find(s => (s.full_name || '').toLowerCase() === name.toLowerCase());
             const username = matchedStu ? matchedStu.username : 'manual_' + Date.now();
             const rate = sessions > 0 ? Math.round(amount / sessions) : amount;
@@ -1419,7 +1839,7 @@
             document.getElementById('manual-note').value = '';
             document.getElementById('stats-month-picker').value = ym;
 
-            alert("✅ Đã thêm vào thống kê lương!");
+            showCopyToast("✅ Đã thêm vào thống kê lương!");
             loadSalaryStats();
         }
 
