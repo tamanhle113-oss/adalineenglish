@@ -12,6 +12,7 @@
         .torn-paper { background-color: #fff; position: relative; box-shadow: 4px 4px 0px rgba(0,0,0,0.1); border: 2px dashed #98c9a3; border-radius: 5px; }
         .btn-90s { background-color: #FDFD96; border: 2px solid #000; box-shadow: 3px 3px 0px #000; font-weight: 600; cursor: pointer; transition: all 0.1s; }
         .btn-90s:active { box-shadow: 0px 0px 0px #000; transform: translate(3px, 3px); }
+        .btn-90s:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0px #000; }
         .excel-header { background-color: #D97A73; color: white; border: 1px solid #000; }
         .excel-row { border: 1px solid #000; }
         .excel-cell { border: 1px solid #000; padding: 8px; }
@@ -149,7 +150,10 @@
                                         <p class="text-xs font-bold text-gray-600 uppercase" id="label-calc-total">THÁNG MỚI THU = (Lịch cố định + Lố - Dư) x Rate</p>
                                         <p class="text-2xl font-bold text-red-600"><span id="calc-total-sessions">0</span> buổi = <span id="calc-total-money">0</span> đ</p>
                                     </div>
-                                    <button onclick="processMonthlyTuition()" class="btn-90s bg-green-400 px-4 py-2 font-bold whitespace-nowrap text-sm">✅ Chốt Sổ & Sang Tháng Mới</button>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button onclick="copyTuitionMessageOnly()" class="btn-90s bg-blue-200 px-3 py-2 font-bold whitespace-nowrap text-sm" title="Copy tin nhắn thu tiền mà chưa chốt sổ">📋 Copy tin nhắn</button>
+                                        <button onclick="processMonthlyTuition()" class="btn-90s bg-green-400 px-4 py-2 font-bold whitespace-nowrap text-sm">✅ Chốt Sổ & Sang Tháng Mới</button>
+                                    </div>
                                 </div>
                             </div>
                             
@@ -305,6 +309,36 @@
         </div>
     </div>
 
+    <!-- MODAL XÁC NHẬN CHỐT SỔ & TỰ ĐỘNG COPY TIN NHẮN -->
+    <div id="close-month-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 z-[150] flex items-center justify-center p-4" onclick="if (event.target.id === 'close-month-modal') closeMonthModal()">
+        <div class="bg-white rounded-lg border-4 border-black shadow-2xl max-w-lg w-full p-5">
+            <div class="flex justify-between items-center border-b-2 border-dashed border-gray-300 pb-2 mb-3">
+                <h3 id="close-modal-title" class="text-lg font-bold text-green-800">✅ Xác nhận chốt sổ</h3>
+                <button onclick="closeMonthModal()" class="text-gray-500 hover:text-black font-bold text-lg px-2" title="Đóng">✕</button>
+            </div>
+
+            <div id="close-modal-summary" class="text-sm bg-yellow-50 border border-yellow-300 rounded p-3 mb-3 space-y-1"></div>
+
+            <div id="close-modal-dup-warn" class="hidden text-xs font-bold text-red-700 bg-red-50 border border-red-300 rounded p-2.5 mb-3"></div>
+
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+                📩 Tin nhắn sẽ tự động copy vào bàn phím (có thể sửa nhanh):
+            </label>
+            <textarea id="close-month-msg-input" rows="5" class="w-full p-2.5 border-2 border-gray-300 rounded text-sm outline-none focus:border-blue-500 bg-gray-50"></textarea>
+
+            <div class="flex justify-end gap-2 mt-4">
+                <button onclick="closeMonthModal()" class="px-4 py-2 border-2 border-gray-400 rounded font-semibold text-sm bg-gray-100 hover:bg-gray-200">Hủy</button>
+                <button id="btn-confirm-close" onclick="confirmProcessMonthlyTuition()" class="btn-90s bg-green-400 px-4 py-2 text-sm">✅ Xác nhận Chốt & Copy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST THÔNG BÁO COPY -->
+    <div id="copy-toast" class="hidden fixed bottom-5 right-5 z-[200] max-w-sm bg-gray-900 text-white px-4 py-3 rounded-lg shadow-xl border-2 border-black flex items-center gap-3 text-sm font-semibold">
+        <span id="copy-toast-text"></span>
+        <button id="copy-toast-retry-btn" onclick="retryCopyLastMessage()" class="hidden bg-yellow-300 text-black px-2.5 py-1 rounded text-xs font-bold whitespace-nowrap hover:bg-yellow-200">Copy lại</button>
+    </div>
+
     <script>
         const ADMIN_PASS = "adaline123";
         const supabaseUrl = 'https://bcxjskvyromnrrtzqafu.supabase.co';
@@ -328,12 +362,20 @@
         let currentLessonMiniTab = 'ACTIVE';
         let isScreenshotMode = false;
 
+        // Trạng thái modal chốt sổ & copy tin nhắn
+        let pendingCloseData = null;
+        let lastCopiedMessage = '';
+        let toastTimeoutId = null;
+
         window.addEventListener('DOMContentLoaded', () => {
             if (window.supabase) {
                 dbClient = window.supabase.createClient(supabaseUrl, supabaseKey);
             }
             document.getElementById('admin-pass-input').addEventListener('keypress', function (e) {
                 if (e.key === 'Enter') checkAdminLogin();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeMonthModal();
             });
 
             // Khởi tạo tháng thu tiền thông minh
@@ -355,6 +397,10 @@
             return new Intl.NumberFormat('vi-VN').format(Math.round(num || 0));
         }
 
+        function formatSessionNum(num) {
+            return Number((num || 0).toFixed(1));
+        }
+
         function formatMonthVN(ym) {
             if (!ym || !ym.includes('-')) return ym || 'Lịch sử cũ';
             const [y, m] = ym.split('-');
@@ -369,12 +415,161 @@
             return `${py}-${pm.toString().padStart(2, '0')}`;
         }
 
+        function getShortStudentName(fullName) {
+            const cleaned = String(fullName || '').trim();
+            if (!cleaned) return 'bạn';
+            // Cắt phần ghi chú lớp sau dấu "-" hoặc "(" (VD: "Thảo Nguyên - L6" -> "Thảo Nguyên")
+            return cleaned.split(/\s*[-–(]\s*/)[0].trim() || cleaned;
+        }
+
         function escapeHtml(str) {
             return String(str || '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
+        }
+
+        // ==========================================
+        // COPY CLIPBOARD & TẠO TIN NHẮN THU TIỀN
+        // ==========================================
+        function legacyCopyText(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.top = '-9999px';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            textarea.setSelectionRange(0, text.length);
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (e) {
+                ok = false;
+            }
+            document.body.removeChild(textarea);
+            return ok;
+        }
+
+        function copyTextToClipboard(text) {
+            lastCopiedMessage = text;
+            // Gọi đồng bộ ngay trong click handler để giữ user gesture (đặc biệt trên Safari/iOS)
+            if (navigator.clipboard && window.isSecureContext) {
+                return navigator.clipboard.writeText(text)
+                    .then(() => true)
+                    .catch(() => legacyCopyText(text));
+            }
+            return Promise.resolve(legacyCopyText(text));
+        }
+
+        function showCopyToast(msg, isWarning = false, showRetry = false) {
+            const toast = document.getElementById('copy-toast');
+            const textEl = document.getElementById('copy-toast-text');
+            const retryBtn = document.getElementById('copy-toast-retry-btn');
+
+            textEl.innerText = msg;
+            toast.className = `fixed bottom-5 right-5 z-[200] max-w-sm px-4 py-3 rounded-lg shadow-xl border-2 border-black flex items-center gap-3 text-sm font-semibold ${isWarning ? 'bg-orange-600 text-white' : 'bg-gray-900 text-white'}`;
+            if (showRetry && lastCopiedMessage) {
+                retryBtn.classList.remove('hidden');
+            } else {
+                retryBtn.classList.add('hidden');
+            }
+
+            if (toastTimeoutId) clearTimeout(toastTimeoutId);
+            toastTimeoutId = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, showRetry ? 9000 : 4500);
+        }
+
+        function retryCopyLastMessage() {
+            if (!lastCopiedMessage) return;
+            copyTextToClipboard(lastCopiedMessage).then(ok => {
+                if (ok) {
+                    showCopyToast('📋 Đã copy lại tin nhắn thu tiền!');
+                } else {
+                    showCopyToast('⚠️ Trình duyệt chặn copy tự động, hãy bôi đen copy thủ công.', true, false);
+                }
+            });
+        }
+
+        function buildTuitionMessage() {
+            const nameInput = document.getElementById('detail-name').value.trim();
+            const student = globalAllStudents.find(s => s.username === currentSelectedUser);
+            const rawName = nameInput || (student && student.full_name) || currentSelectedUser || 'bạn';
+            const shortName = getShortStudentName(rawName);
+
+            const targetYM = document.getElementById('billing-month').value;
+            const targetMonth = parseInt(targetYM.split('-')[1]);
+
+            const activeRows = allStudentLessons.filter(l => !l.is_billed);
+            const taughtCount = activeRows.filter(l => (l.session_date || l.content) && !l.is_urgent).length;
+            const urgentCount = activeRows.filter(l => l.is_urgent).length;
+
+            const debt = formatSessionNum(currentDebt);
+            const surplus = formatSessionNum(currentSurplus);
+            const autoTargetMonth = parseInt(document.getElementById('auto-next-month').innerText) || 0;
+            const rate = parseInt(document.getElementById('tuition-rate').value) || 0;
+
+            const rawTotal = formatSessionNum(autoTargetMonth + debt - surplus);
+            const totalSessions = rawTotal < 0 ? 0 : rawTotal;
+            const totalMoney = Math.round(totalSessions * rate);
+
+            // Mô tả số buổi đã học tháng này
+            let taughtDesc = `${taughtCount} buổi`;
+            if (urgentCount > 0) {
+                taughtDesc = taughtCount > 0
+                    ? `${taughtCount} buổi và ${urgentCount} buổi nghỉ gấp (tính 30%)`
+                    : `${urgentCount} buổi nghỉ gấp (tính 30%)`;
+            }
+
+            // Mô tả buổi dư / lố tháng này
+            let statusDesc = '';
+            if (surplus > 0 && debt === 0) {
+                statusDesc = ` (còn dư ${surplus} buổi đã đóng)`;
+            } else if (debt > 0 && surplus === 0) {
+                statusDesc = ` (học lố/chưa đóng ${debt} buổi)`;
+            } else if (debt > 0 && surplus > 0) {
+                statusDesc = ` (còn dư ${surplus} buổi đã đóng, phát sinh ${debt} buổi chưa đóng)`;
+            }
+
+            // Mô tả tính toán buổi tháng tới
+            let nextDesc = `tháng tới dự kiến học ${autoTargetMonth} buổi`;
+            if (rawTotal < 0) {
+                const carryOver = formatSessionNum(Math.abs(rawTotal));
+                if (surplus > 0 && debt > 0) {
+                    nextDesc += `, cộng ${debt} buổi chưa đóng và trừ ${surplus} buổi dư tháng trước nên không cần đóng thêm tháng ${targetMonth} (còn dư ${carryOver} buổi)`;
+                } else {
+                    nextDesc += `, trừ ${surplus} buổi dư tháng trước nên không cần đóng thêm tháng ${targetMonth} (còn dư ${carryOver} buổi)`;
+                }
+            } else if (surplus > 0 && debt === 0) {
+                nextDesc += `, trừ ${surplus} buổi dư tháng trước còn đóng ${totalSessions} buổi`;
+            } else if (debt > 0 && surplus === 0) {
+                nextDesc += `, cộng thêm ${debt} buổi chưa đóng tháng trước là đóng ${totalSessions} buổi`;
+            } else if (debt > 0 && surplus > 0) {
+                nextDesc += `, cộng ${debt} buổi chưa đóng và trừ ${surplus} buổi dư tháng trước còn đóng ${totalSessions} buổi`;
+            }
+
+            return `Cô ơi con gửi cô thống kê các buổi học tháng này của ${shortName} cùng dự kiến các buổi tháng ${targetMonth} ạ. Tháng này ${shortName} học ${taughtDesc}${statusDesc}; ${nextDesc}. Tổng học phí tháng ${targetMonth} của bạn là ${formatMoney(totalMoney)}đ. Cô chuyển khoản qua tài khoản này giúp con ạ. Con cảm ơn cô!`;
+        }
+
+        function copyTuitionMessageOnly() {
+            if (!currentSelectedUser) return;
+            const msg = buildTuitionMessage();
+            copyTextToClipboard(msg).then(ok => {
+                if (ok) {
+                    showCopyToast('📋 Đã copy tin nhắn thu tiền vào bàn phím!');
+                } else {
+                    showCopyToast('⚠️ Không tự copy được, bấm "Copy lại" để thử lại.', true, true);
+                }
+            });
+        }
+
+        function closeMonthModal() {
+            document.getElementById('close-month-modal').classList.add('hidden');
+            pendingCloseData = null;
         }
 
         function checkAdminLogin() {
@@ -891,81 +1086,131 @@
         }
 
         // ==========================================
-        // KẾT TOÁN THÁNG (CHỐT SỔ + TÁCH MINI-TAB + LƯU LƯƠNG)
+        // KẾT TOÁN THÁNG (MỞ MODAL -> AUTO COPY -> CHỐT SỔ)
         // ==========================================
-        async function processMonthlyTuition() {
+        function processMonthlyTuition() {
             if (!currentSelectedUser) return;
             const student = globalAllStudents.find(s => s.username === currentSelectedUser);
-            const studentName = (student && student.full_name) ? student.full_name : currentSelectedUser;
+            const studentName = document.getElementById('detail-name').value.trim() || (student && student.full_name) || currentSelectedUser;
             const targetYM = document.getElementById('billing-month').value;
             const prevYM = getPrevMonthStr(targetYM);
 
             const rate = parseInt(document.getElementById('tuition-rate').value) || 0;
             const totalSessions = Number(document.getElementById('calc-total-sessions').innerText) || 0;
             const totalMoney = Math.round(totalSessions * rate);
-
-            // Kiểm tra xem tháng này đã chốt cho học sinh này chưa
-            const alreadyLogged = globalAllTuitionLogs.some(log => log.username === currentSelectedUser && log.billing_month === targetYM);
-            const warnDup = alreadyLogged ? `\n⚠️ LƯU Ý: Lớp này đã có 1 lần chốt sổ trong ${formatMonthVN(targetYM)} rồi!\n` : '';
-
-            const confirmMsg =
-                `Xác nhận kết toán cho "${studentName}":\n` +
-                `• Thu tiền ${formatMonthVN(targetYM)}: ${totalSessions} buổi = ${formatMoney(totalMoney)} đ\n` +
-                `• Các buổi đã dạy ở tab "Đang dạy" sẽ tự chuyển sang mini-tab "📁 ${formatMonthVN(prevYM)}"\n` +
-                `• Tự động tạo lịch trống cho ${formatMonthVN(targetYM)} và cộng vào Thống kê Lương.` +
-                warnDup;
-
-            if (!confirm(confirmMsg)) return;
-
-            // 1. Chuyển các buổi đã có ngày / nội dung / nghỉ gấp sang mini-tab kỳ trước
-            const activeRows = allStudentLessons.filter(l => !l.is_billed);
-            const idsToArchive = activeRows.filter(l => l.session_date || l.content || l.is_urgent).map(l => l.id);
-            if (idsToArchive.length > 0) {
-                await dbClient.from('student_lessons')
-                    .update({ is_billed: true, payment_status: 'PAID', billing_period: prevYM })
-                    .in('id', idsToArchive);
-            }
-
-            // 2. Tạo các buổi trống đã đóng tiền cho tháng mới (trừ đi các ô trống sẵn có)
             const autoTargetMonth = parseInt(document.getElementById('auto-next-month').innerText) || 0;
-            const rowsToCreate = autoTargetMonth - currentBlankPaidSlots;
-            if (rowsToCreate > 0) {
-                const payloads = [];
-                for (let i = 0; i < rowsToCreate; i++) {
-                    payloads.push({
-                        username: currentSelectedUser,
-                        session_date: '',
-                        content: '',
-                        payment_status: 'PAID',
-                        is_billed: false,
-                        is_urgent: false,
-                        billing_period: ''
-                    });
-                }
-                await dbClient.from('student_lessons').insert(payloads);
-            }
 
-            // 3. Lưu vào bảng thống kê tổng lương
-            const { error: logErr } = await dbClient.from('tuition_logs').insert([{
+            const alreadyLogged = globalAllTuitionLogs.some(log => log.username === currentSelectedUser && log.billing_month === targetYM);
+
+            pendingCloseData = {
                 username: currentSelectedUser,
-                student_name: studentName,
-                billing_month: targetYM,
-                sessions: totalSessions,
-                rate: rate,
-                total_amount: totalMoney,
-                note: `Kết toán tự động (${formatMonthVN(targetYM)})`
-            }]);
+                studentName,
+                targetYM,
+                prevYM,
+                rate,
+                totalSessions,
+                totalMoney,
+                autoTargetMonth,
+                blankPaidSlots: currentBlankPaidSlots
+            };
 
-            if (logErr) {
-                alert("⚠️ Đã chuyển lịch nhưng chưa lưu được vào Thống kê Lương (kiểm tra đã chạy lệnh SQL tạo bảng tuition_logs chưa): " + logErr.message);
+            document.getElementById('close-modal-title').innerText = `✅ Chốt sổ - ${studentName}`;
+            document.getElementById('close-modal-summary').innerHTML = `
+                <p>• Thu tiền <strong>${formatMonthVN(targetYM)}</strong>: <strong class="text-red-600">${totalSessions} buổi = ${formatMoney(totalMoney)}đ</strong></p>
+                <p>• Các buổi đã dạy ở tab "Đang dạy" sẽ chuyển sang <strong>📁 ${formatMonthVN(prevYM)}</strong></p>
+                <p>• Tự tạo lịch trống cho ${formatMonthVN(targetYM)} và ghi vào Thống kê Lương.</p>
+            `;
+
+            const dupWarn = document.getElementById('close-modal-dup-warn');
+            if (alreadyLogged) {
+                dupWarn.innerText = `⚠️ LƯU Ý: Lớp này đã có 1 lần chốt sổ trong ${formatMonthVN(targetYM)} rồi!`;
+                dupWarn.classList.remove('hidden');
             } else {
-                alert(`✅ Đã chốt ${formatMoney(totalMoney)} đ cho ${formatMonthVN(targetYM)}!\nBuổi cũ đã được cất vào mini-tab "${formatMonthVN(prevYM)}".`);
+                dupWarn.classList.add('hidden');
             }
 
-            currentLessonMiniTab = 'ACTIVE';
-            await loadLessons(currentSelectedUser);
-            await loadSalaryStats();
-            await calculateGlobalRevenue();
+            document.getElementById('close-month-msg-input').value = buildTuitionMessage();
+            document.getElementById('close-month-modal').classList.remove('hidden');
+        }
+
+        async function confirmProcessMonthlyTuition() {
+            if (!pendingCloseData) return;
+
+            const data = { ...pendingCloseData };
+            const msgToCopy = document.getElementById('close-month-msg-input').value.trim();
+
+            // Copy ngay lập tức TRƯỚC mọi lệnh await để giữ user gesture (Safari/iOS)
+            const copyPromise = msgToCopy ? copyTextToClipboard(msgToCopy) : Promise.resolve(false);
+
+            const confirmBtn = document.getElementById('btn-confirm-close');
+            confirmBtn.disabled = true;
+            confirmBtn.innerText = 'Đang chốt sổ...';
+
+            try {
+                // 1. Chuyển các buổi đã có ngày / nội dung / nghỉ gấp sang mini-tab kỳ trước
+                const activeRows = allStudentLessons.filter(l => !l.is_billed);
+                const idsToArchive = activeRows.filter(l => l.session_date || l.content || l.is_urgent).map(l => l.id);
+                if (idsToArchive.length > 0) {
+                    await dbClient.from('student_lessons')
+                        .update({ is_billed: true, payment_status: 'PAID', billing_period: data.prevYM })
+                        .in('id', idsToArchive);
+                }
+
+                // 2. Tạo các buổi trống đã đóng tiền cho tháng mới (trừ đi các ô trống sẵn có)
+                const rowsToCreate = data.autoTargetMonth - data.blankPaidSlots;
+                if (rowsToCreate > 0) {
+                    const payloads = [];
+                    for (let i = 0; i < rowsToCreate; i++) {
+                        payloads.push({
+                            username: data.username,
+                            session_date: '',
+                            content: '',
+                            payment_status: 'PAID',
+                            is_billed: false,
+                            is_urgent: false,
+                            billing_period: ''
+                        });
+                    }
+                    await dbClient.from('student_lessons').insert(payloads);
+                }
+
+                // 3. Lưu vào bảng thống kê tổng lương
+                const { error: logErr } = await dbClient.from('tuition_logs').insert([{
+                    username: data.username,
+                    student_name: data.studentName,
+                    billing_month: data.targetYM,
+                    sessions: data.totalSessions,
+                    rate: data.rate,
+                    total_amount: data.totalMoney,
+                    note: `Kết toán tự động (${formatMonthVN(data.targetYM)})`
+                }]);
+
+                const copyOk = await copyPromise;
+                closeMonthModal();
+
+                currentLessonMiniTab = 'ACTIVE';
+                await loadLessons(data.username);
+                await loadSalaryStats();
+                await calculateGlobalRevenue();
+
+                if (logErr) {
+                    showCopyToast(
+                        `${copyOk ? '✅ Đã copy tin nhắn! ' : ''}⚠️ Chưa lưu được Thống kê Lương: ${logErr.message}`,
+                        true,
+                        !copyOk
+                    );
+                } else if (copyOk) {
+                    showCopyToast(`✅ Đã chốt ${formatMoney(data.totalMoney)}đ & tự động copy tin nhắn!`);
+                } else {
+                    showCopyToast(`✅ Đã chốt ${formatMoney(data.totalMoney)}đ! Bấm "Copy lại" để lấy tin nhắn.`, true, true);
+                }
+            } catch (err) {
+                const copyOk = await copyPromise;
+                showCopyToast(`⚠️ Có lỗi khi chốt sổ: ${err.message}`, true, !copyOk);
+            } finally {
+                confirmBtn.disabled = false;
+                confirmBtn.innerText = '✅ Xác nhận Chốt & Copy';
+            }
         }
 
         async function addPrepaidLessons() {
